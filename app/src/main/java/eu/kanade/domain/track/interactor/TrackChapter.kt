@@ -8,11 +8,14 @@ import eu.kanade.domain.track.store.DelayedTrackingStore
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
+import java.util.concurrent.ConcurrentHashMap
 
 class TrackChapter(
     private val getTracks: GetTracks,
@@ -27,6 +30,14 @@ class TrackChapter(
      * This does not update local chapters' read status.
      */
     suspend fun await(context: Context, mangaId: Long, chapterNumber: Double, setupJobOnFailure: Boolean = true) {
+        // Reaching the last page twice before the first update lands would send the same chapter twice: the
+        // second call waits, re-reads the updated track and finds the chapter recorded
+        mangaLocks.computeIfAbsent(mangaId) { Mutex() }.withLock {
+            update(context, mangaId, chapterNumber, setupJobOnFailure)
+        }
+    }
+
+    private suspend fun update(context: Context, mangaId: Long, chapterNumber: Double, setupJobOnFailure: Boolean) {
         withNonCancellableContext {
             val tracks = getTracks.await(mangaId)
             if (tracks.isEmpty()) return@withNonCancellableContext
@@ -64,5 +75,9 @@ class TrackChapter(
                 .mapNotNull { it.exceptionOrNull() }
                 .forEach { logcat(LogPriority.WARN, it) }
         }
+    }
+
+    private companion object {
+        val mangaLocks = ConcurrentHashMap<Long, Mutex>()
     }
 }

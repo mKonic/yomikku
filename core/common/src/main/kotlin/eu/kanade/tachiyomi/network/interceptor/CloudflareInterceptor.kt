@@ -149,9 +149,9 @@ class CloudflareInterceptor(
             } else {
                 webview.addJavascriptInterface(
                     object {
+                        // Called on the JavaBridge thread; the state it sets is read on the main thread
                         @Suppress("unused")
                         @JavascriptInterface
-                        // Called on the JavaBridge thread; the state it sets is read on the main thread
                         fun postMessage(event: String) = executor.execute { handleEvent(event) }
                     },
                     BRIDGE,
