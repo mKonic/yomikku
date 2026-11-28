@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
@@ -94,14 +95,7 @@ class HistoryScreenModel(
             ) { query, itemPreferences -> query to itemPreferences }
                 .flatMapLatest { (query, pref) ->
                     // KMK <--
-                    getHistory.subscribe(
-                        query ?: "",
-                        // KMK -->
-                        unfinishedManga = pref.filterUnfinishedManga.toBooleanOrNull(),
-                        unfinishedChapter = pref.filterUnfinishedChapter.toBooleanOrNull(),
-                        nonLibraryEntries = pref.filterNonLibraryManga.toBooleanOrNull(),
-                        // KMK <--
-                    )
+                    subscribeHistory(query, pref)
                         .distinctUntilChanged()
                         .catch { error ->
                             logcat(LogPriority.ERROR, error)
@@ -143,7 +137,20 @@ class HistoryScreenModel(
     }
 
     suspend fun getNextChapter(): Chapter? {
-        return withIOContext { getNextChapters.awaitResumeTarget() }
+        return withIOContext {
+            // The top entry of the list as filtered and searched, not the latest history, which can be one the
+            // list hides. Queried rather than read off `state.list`, which lags a search or filter change; a
+            // failed query falls back to the list on screen.
+            val top = subscribeHistory(state.value.searchQuery, getHistoryItemPreferenceFlow().first())
+                .catch { error ->
+                    logcat(LogPriority.ERROR, error)
+                    emit(state.value.list)
+                }
+                .first()
+                .firstOrNull()
+                ?: return@withIOContext null
+            getNextChapters.awaitResumeTarget(top.mangaId, top.chapterId)
+        }
     }
 
     fun resume(mangaId: Long, chapterId: Long) {
@@ -401,6 +408,15 @@ class HistoryScreenModel(
         }
     }
     // KMK <--
+
+    private fun subscribeHistory(query: String?, pref: ItemPreferences): Flow<List<HistoryWithRelations>> {
+        return getHistory.subscribe(
+            query ?: "",
+            unfinishedManga = pref.filterUnfinishedManga.toBooleanOrNull(),
+            unfinishedChapter = pref.filterUnfinishedChapter.toBooleanOrNull(),
+            nonLibraryEntries = pref.filterNonLibraryManga.toBooleanOrNull(),
+        )
+    }
 
     private fun getHistoryItemPreferenceFlow(): Flow<ItemPreferences> {
         return combine(
