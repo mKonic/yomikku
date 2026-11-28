@@ -28,6 +28,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -318,39 +319,43 @@ fun ReaderScreen(
                 )
             }
 
-            ReaderTopBar(
-                visible = state.menuVisible || state.search != null,
-                mangaTitle = state.manga?.title.orEmpty(),
-                chapterTitle = chapter?.name.orEmpty(),
-                bookmarked = state.bookmarked,
-                search = state.search,
-                actions = actions,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-            val vertical = !paged && verticalSeekbar
-            if (vertical) {
-                VerticalChapterNavigator(
-                    visible = state.menuVisible,
+            // The menus sit on the app's surface colour, so their icons and text take its content colour, not
+            // the default black, which disappears on a dark theme.
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                ReaderTopBar(
+                    visible = state.menuVisible || state.search != null,
+                    mangaTitle = state.manga?.title.orEmpty(),
+                    chapterTitle = chapter?.name.orEmpty(),
+                    bookmarked = state.bookmarked,
+                    search = state.search,
+                    actions = actions,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+                val vertical = !paged && verticalSeekbar
+                if (vertical) {
+                    VerticalChapterNavigator(
+                        visible = state.menuVisible,
+                        progress = state.progress,
+                        hasPrevious = state.previousChapter != null,
+                        hasNext = state.nextChapter != null,
+                        onPreviousChapter = actions.onPreviousChapter,
+                        onNextChapter = actions.onNextChapter,
+                        onSeek = actions.onSeek,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+                ReaderBottomBar(
+                    visible = state.menuVisible && state.search == null,
+                    showSlider = !vertical,
                     progress = state.progress,
                     hasPrevious = state.previousChapter != null,
                     hasNext = state.nextChapter != null,
-                    onPreviousChapter = actions.onPreviousChapter,
-                    onNextChapter = actions.onNextChapter,
-                    onSeek = actions.onSeek,
-                    modifier = Modifier.align(Alignment.CenterEnd),
+                    speaking = state.speaking,
+                    autoScrolling = state.autoScrolling,
+                    actions = actions,
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
-            ReaderBottomBar(
-                visible = state.menuVisible && state.search == null,
-                showSlider = !vertical,
-                progress = state.progress,
-                hasPrevious = state.previousChapter != null,
-                hasNext = state.nextChapter != null,
-                speaking = state.speaking,
-                autoScrolling = state.autoScrolling,
-                actions = actions,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
             // While reading aloud with the menus hidden, stopping stays one tap away.
             AnimatedVisibility(
                 visible = state.speaking && !state.menuVisible,

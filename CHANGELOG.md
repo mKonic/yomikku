@@ -32,6 +32,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Paged mode shows the page number and page count instead of a percentage.
 - Text is left-aligned by default, as in LNReader; hyphenation follows the novel's language rather than the phone's.
 
+### Fixed
+- Reader: the menu icons and text were dark and hard to see with a dark app theme.
+
 ## [v1.8.0] - 2026-11-28
 ### Added
 - Custom smart-update intervals, and the library filter for them, in release builds.
