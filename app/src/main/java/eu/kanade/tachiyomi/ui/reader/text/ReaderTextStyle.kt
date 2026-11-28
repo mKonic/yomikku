@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -21,10 +22,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.ReaderFont
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.ReaderTextAlign
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.ReaderTheme
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
 /**
@@ -44,6 +47,8 @@ data class ReaderTextStyle(
     val background: Color,
     val foreground: Color,
     val showImages: Boolean,
+    /** Bionic reading: the start of each word drawn bold. */
+    val bionic: Boolean,
 ) {
     fun forKind(kind: TextBlock.Kind): TextStyle = when (kind) {
         TextBlock.Kind.BODY -> body
@@ -54,8 +59,12 @@ data class ReaderTextStyle(
     }
 }
 
+/**
+ * [language] is the source's language tag: hyphenation follows the text's language rather than the device's, so an
+ * English novel on a phone set to another language still hyphenates.
+ */
 @Composable
-fun rememberReaderTextStyle(preferences: ReaderPreferences): ReaderTextStyle {
+fun rememberReaderTextStyle(preferences: ReaderPreferences, language: String? = null): ReaderTextStyle {
     val fontSize by preferences.fontSize().collectAsState()
     val font by preferences.fontFamily().collectAsState()
     val customFont by preferences.customFont().collectAsState()
@@ -70,20 +79,18 @@ fun rememberReaderTextStyle(preferences: ReaderPreferences): ReaderTextStyle {
     val showImages by preferences.showImages().collectAsState()
     val customBackground by preferences.customBackground().collectAsState()
     val customForeground by preferences.customForeground().collectAsState()
+    val bionic by preferences.bionicReading().collectAsState()
 
     val colorScheme = MaterialTheme.colorScheme
     val (background, foreground) = when (theme) {
         ReaderTheme.FOLLOW_APP -> colorScheme.surface to colorScheme.onSurface
-        ReaderTheme.LIGHT -> Color(0xFFFFFFFF) to Color(0xFF1B1B1B)
-        ReaderTheme.SEPIA -> Color(0xFFF4ECD8) to Color(0xFF5B4636)
-        ReaderTheme.DARK -> Color(0xFF1E1E1E) to Color(0xFFDADADA)
-        ReaderTheme.BLACK -> Color(0xFF000000) to Color(0xFFC8C8C8)
         ReaderTheme.CUSTOM -> Color(customBackground) to Color(customForeground)
+        else -> Color(theme.background) to Color(theme.foreground)
     }
 
     return remember(
         fontSize, font, customFont, lineHeight, paragraphSpacing, indent, align, horizontalMargin, verticalMargin,
-        background, foreground, showImages,
+        background, foreground, showImages, bionic, language,
     ) {
         val customFile = ReaderFonts.find(context, customFont)
         val family = if (customFile != null) {
@@ -94,6 +101,15 @@ fun rememberReaderTextStyle(preferences: ReaderPreferences): ReaderTextStyle {
                 ReaderFont.SERIF -> FontFamily.Serif
                 ReaderFont.SANS_SERIF -> FontFamily.SansSerif
                 ReaderFont.MONOSPACE -> FontFamily.Monospace
+                ReaderFont.LORA -> FontFamily(Font(R.font.lora))
+                ReaderFont.NUNITO -> FontFamily(Font(R.font.nunito))
+                ReaderFont.NOTO_SANS -> FontFamily(Font(R.font.noto_sans))
+                ReaderFont.OPEN_SANS -> FontFamily(Font(R.font.open_sans))
+                ReaderFont.ARBUTUS_SLAB -> FontFamily(Font(R.font.arbutus_slab))
+                ReaderFont.DOMINE -> FontFamily(Font(R.font.domine))
+                ReaderFont.LATO -> FontFamily(Font(R.font.lato))
+                ReaderFont.PT_SERIF -> FontFamily(Font(R.font.pt_serif))
+                ReaderFont.OPEN_DYSLEXIC -> FontFamily(Font(R.font.open_dyslexic))
             }
         }
         val body = TextStyle(
@@ -105,9 +121,18 @@ fun rememberReaderTextStyle(preferences: ReaderPreferences): ReaderTextStyle {
                 alignment = LineHeightStyle.Alignment.Center,
                 trim = LineHeightStyle.Trim.None,
             ),
-            textAlign = if (align == ReaderTextAlign.JUSTIFY) TextAlign.Justify else TextAlign.Start,
+            textAlign = when (align) {
+                ReaderTextAlign.START -> TextAlign.Start
+                ReaderTextAlign.CENTER -> TextAlign.Center
+                ReaderTextAlign.JUSTIFY -> TextAlign.Justify
+                ReaderTextAlign.END -> TextAlign.End
+            },
             textIndent = if (indent > 0f) TextIndent(firstLine = indent.em) else null,
+            localeList = language?.toLocaleListOrNull(),
             hyphens = Hyphens.Auto,
+            // The high-quality breaker with hyphenation. Greedy breaking, as a browser does it, gets no hyphenation
+            // here (Compose asks for the platform's fast hyphenation, which only the high-quality breaker applies),
+            // and justified that leaves more lines with wide gaps than this does.
             lineBreak = LineBreak.Paragraph,
         )
         ReaderTextStyle(
@@ -140,6 +165,17 @@ fun rememberReaderTextStyle(preferences: ReaderPreferences): ReaderTextStyle {
             background = background,
             foreground = foreground,
             showImages = showImages,
+            bionic = bionic,
         )
     }
 }
+
+/** A source language tag as a locale list, or null for tags like "all" that name no language. */
+private fun String.toLocaleListOrNull(): LocaleList? {
+    if (length !in 2..3 && '-' !in this) return null
+    if (this == "all" || this == "other") return null
+    return LocaleList(this)
+}
+
+@Composable
+fun ReaderFont.title(): String = titleRes?.let { stringResource(it) } ?: displayName.orEmpty()

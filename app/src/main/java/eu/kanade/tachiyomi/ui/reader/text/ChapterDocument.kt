@@ -311,10 +311,14 @@ object ChapterParser {
     private fun AnnotatedString.trimmed(): AnnotatedString {
         var start = 0
         var end = length
-        while (start < end && text[start].isWhitespace()) start++
-        while (end > start && text[end - 1].isWhitespace()) end--
+        while (start < end && text[start].isBlankChar()) start++
+        while (end > start && text[end - 1].isBlankChar()) end--
         return if (start == 0 && end == length) this else subSequence(start, end)
     }
+
+    /** Whitespace, and the invisible characters sites pad empty paragraphs with. */
+    private fun Char.isBlankChar() = isWhitespace() || this == '\u200B' || this == '\u200C' || this == '\u200D' ||
+        this == '\uFEFF' || this == '\u2060'
 
     private val BOLD = Regex("font-weight\\s*:\\s*(bold|[6-9]00)")
     private val ITALIC = Regex("font-style\\s*:\\s*italic")

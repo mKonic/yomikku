@@ -10,8 +10,8 @@ import kotlin.coroutines.coroutineContext
 /**
  * One screen of a chapter in paged mode.
  *
- * A paragraph that crosses a page break is laid out once and drawn on both pages, each showing its own lines, so
- * the line breaks and justification are exactly what the whole paragraph would get.
+ * A paragraph that crosses a page break is drawn whole on both pages, each clipped to its own lines, so the line
+ * breaks and justification are exactly what the whole paragraph would get.
  */
 @Immutable
 data class TextPage(
@@ -80,8 +80,9 @@ object TextPaginator {
             coroutineContext.ensureActive()
             when (block) {
                 is TextBlock.Paragraph -> {
+                    // The text as drawn: bionic reading's bold changes how much fits on a line.
                     val layout = measurer.measure(
-                        text = block.text,
+                        text = block.laidOutText(style),
                         style = style.forKind(block.kind),
                         constraints = Constraints.fixedWidth(width),
                     )

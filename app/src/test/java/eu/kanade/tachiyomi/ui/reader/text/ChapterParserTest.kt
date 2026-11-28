@@ -105,4 +105,11 @@ class ChapterParserTest {
         // The bold run that was not part of the match keeps its style.
         paragraphs[0].text.spanStyles.single().item.fontWeight shouldBe FontWeight.Bold
     }
+
+    @Test
+    fun `bionic reading bolds the start of words as text-vide does`() {
+        listOf(1 to 0, 2 to 1, 4 to 3, 5 to 3, 12 to 10, 13 to 10).forEach { (length, bold) ->
+            TextDecorations.boldLength(length) shouldBe bold
+        }
+    }
 }

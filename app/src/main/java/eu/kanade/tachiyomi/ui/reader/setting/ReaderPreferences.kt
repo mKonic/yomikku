@@ -27,7 +27,12 @@ class ReaderPreferences(
 
     fun paragraphIndent() = preferenceStore.getFloat("pref_text_paragraph_indent", 0f)
 
-    fun textAlign() = preferenceStore.getEnum("pref_text_align", ReaderTextAlign.JUSTIFY)
+    fun textAlign() = preferenceStore.getEnum("pref_text_align", ReaderTextAlign.START)
+
+    /** Bold the start of each word, as LNReader's bionic reading does. */
+    fun bionicReading() = preferenceStore.getBoolean("pref_text_bionic", false)
+
+    fun textSelection() = preferenceStore.getBoolean("pref_text_selection", true)
 
     fun horizontalMargin() = preferenceStore.getInt("pref_text_horizontal_margin", 20)
 
@@ -61,16 +66,30 @@ class ReaderPreferences(
 
     fun readWithVolumeKeysInverted() = preferenceStore.getBoolean("reader_volume_keys_inverted", false)
 
-    fun tapToTurnPages() = preferenceStore.getBoolean("pref_text_tap_to_turn", true)
+    /** In scroll mode, a tap on the top or bottom third scrolls; paged mode always turns pages on a side tap. */
+    fun tapToScroll() = preferenceStore.getBoolean("pref_text_tap_to_scroll", false)
+
+    fun swipeBetweenChapters() = preferenceStore.getBoolean("pref_text_swipe_chapters", false)
+
+    /** The scroll-mode seekbar stands on the right edge rather than across the bottom. */
+    fun verticalSeekbar() = preferenceStore.getBoolean("pref_text_vertical_seekbar", true)
+
+    fun pageTurnAnimation() = preferenceStore.getBoolean("pref_text_page_animation", true)
 
     /** 1 to [MAX_AUTO_SCROLL_SPEED]: how fast auto-scroll moves, or how soon it turns the page in paged mode. */
     fun autoScrollSpeed() = preferenceStore.getInt("pref_text_auto_scroll_speed", 4)
 
-    /** In scroll mode, show the next chapter below the end of this one, so reading carries on. */
     fun speechRate() = preferenceStore.getFloat("pref_text_speech_rate", 1f)
 
     fun speechPitch() = preferenceStore.getFloat("pref_text_speech_pitch", 1f)
 
+    /** Name of the engine voice to read with; empty for the one matching the novel's language. */
+    fun speechVoice() = preferenceStore.getString("pref_text_speech_voice", "")
+
+    /** Reading aloud opens the next chapter and carries on when a chapter ends. */
+    fun speechContinue() = preferenceStore.getBoolean("pref_text_speech_continue", true)
+
+    /** In scroll mode, show the neighbouring chapters above and below this one, so reading carries on. */
     fun appendNextChapter() = preferenceStore.getBoolean("pref_text_append_next_chapter", true)
 
     fun skipRead() = preferenceStore.getBoolean("skip_read", false)
@@ -100,24 +119,39 @@ class ReaderPreferences(
         }
     }
 
-    enum class ReaderFont(val titleRes: StringResource) {
+    /** System families, then the fonts LNReader bundles, by their own names. */
+    enum class ReaderFont(val titleRes: StringResource?, val displayName: String? = null) {
         DEFAULT(MR.strings.label_default),
         SERIF(KMR.strings.reader_font_serif),
         SANS_SERIF(KMR.strings.reader_font_sans_serif),
         MONOSPACE(KMR.strings.reader_font_monospace),
+        LORA(null, "Lora"),
+        NUNITO(null, "Nunito"),
+        NOTO_SANS(null, "Noto Sans"),
+        OPEN_SANS(null, "Open Sans"),
+        ARBUTUS_SLAB(null, "Arbutus Slab"),
+        DOMINE(null, "Domine"),
+        LATO(null, "Lato"),
+        PT_SERIF(null, "PT Serif"),
+        OPEN_DYSLEXIC(null, "OpenDyslexic"),
     }
 
     enum class ReaderTextAlign(val titleRes: StringResource) {
         START(KMR.strings.reader_align_start),
+        CENTER(KMR.strings.reader_align_center),
         JUSTIFY(KMR.strings.reader_align_justify),
+        END(KMR.strings.reader_align_end),
     }
 
-    enum class ReaderTheme(val titleRes: StringResource) {
+    /** LNReader's preset colours, plus the app theme and a custom pair. */
+    enum class ReaderTheme(val titleRes: StringResource, val background: Long = 0, val foreground: Long = 0) {
         FOLLOW_APP(KMR.strings.reader_theme_app),
-        LIGHT(MR.strings.theme_light),
-        SEPIA(KMR.strings.reader_theme_sepia),
-        DARK(MR.strings.theme_dark),
-        BLACK(KMR.strings.reader_theme_black),
+        LIGHT(MR.strings.theme_light, 0xFFF5F5FA, 0xFF111111),
+        SEPIA(KMR.strings.reader_theme_sepia, 0xFFF7DFC6, 0xFF593100),
+        MINT(KMR.strings.reader_theme_mint, 0xFFDCE5E2, 0xFF000000),
+        DUSK(KMR.strings.reader_theme_dusk, 0xFF292832, 0xFFCCCCCC),
+        DARK(MR.strings.theme_dark, 0xFF1E1E1E, 0xFFDADADA),
+        BLACK(KMR.strings.reader_theme_black, 0xFF000000, 0xB3FFFFFF),
         CUSTOM(KMR.strings.reader_theme_custom),
     }
 
