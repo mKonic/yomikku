@@ -63,6 +63,8 @@ abstract class SearchScreenModel(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
             { "${it.id}" !in pinnedSources },
             { "${it.name.lowercase()} (${it.lang})" },
+            // toSortedMap() drops keys that compare equal: sources sharing a name and language need a tie-breaker
+            { it.id },
         )
     }
 

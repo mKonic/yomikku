@@ -25,6 +25,8 @@ class MigrateSearchScreenModel(
         compareBy<Source>(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
             { migrationSources.indexOf(it.id) },
+            // Unique tie-breaker: sources outside the list all compare as -1, and toSortedMap() keeps one
+            { it.id },
         )
     }
 
