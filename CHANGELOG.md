@@ -10,6 +10,12 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## [Unreleased]
+### Fixed
+- The splash screen and the large notification icon now match each build's launcher icon (blue ring for release,
+  yellow for debug, purple for preview); notifications showed Komikku's old logo, and the release build's
+  notification accent was Komikku's red.
+
 ## [v1.9.0] - 2026-11-29
 ### Added
 - Reader: text selection in both reading modes, with Remove text and Replace text in the selection menu, which add a

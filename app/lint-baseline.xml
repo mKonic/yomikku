@@ -174,19 +174,7 @@
             column="55"/>
     </issue>
 
-    <issue
-        id="IconLocation"
-        message="Found bitmap drawable `res/drawable/komikku.png` in densityless folder">
-        <location
-            file="src/debug/res/drawable/komikku.png"/>
-    </issue>
 
-    <issue
-        id="IconLocation"
-        message="Found bitmap drawable `res/drawable/komikku.png` in densityless folder">
-        <location
-            file="src/main/res/drawable/komikku.png"/>
-    </issue>
 
     <issue
         id="ButtonStyle"
