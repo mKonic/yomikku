@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <!-- Benchmark builds only: lets the macrobenchmark put a cleared app into a known state. -->
+        <provider
+            android:name="eu.kanade.tachiyomi.benchmark.BenchmarkSeedProvider"
+            android:authorities="${applicationId}.seed"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+    </application>
+
+</manifest>
