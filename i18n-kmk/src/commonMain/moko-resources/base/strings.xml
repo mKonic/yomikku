@@ -306,7 +306,7 @@
     <string name="reader_page_of">%1$d / %2$d</string>
     <string name="reader_no_previous_chapter">There\'s no previous chapter</string>
     <string name="reader_no_next_chapter">There\'s no next chapter</string>
-    <string name="reader_settings_append_next_chapter">Scroll on into the next and previous chapters</string>
+    <string name="reader_settings_append_next_chapter">Continuous scrolling between chapters</string>
     <string name="reader_settings_show_progress">Show chapter progress</string>
     <string name="reader_settings_show_time_battery">Show time and battery</string>
     <string name="chapter_progress_percent">%1$d%% read</string>

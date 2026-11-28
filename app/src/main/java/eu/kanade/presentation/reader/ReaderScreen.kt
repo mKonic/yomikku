@@ -123,6 +123,10 @@ class ReaderActions(
     val onContinueToNextChapter: (Float) -> Unit,
     val onContinueToPreviousChapter: (Float) -> Unit,
     val onNearChapterStart: () -> Unit,
+    /** Pulled past the end of the chapter: the next one, at its first line of text. */
+    val onPullNextChapter: () -> Unit,
+    /** Pulled past the start: the previous chapter, at its end. */
+    val onPullPreviousChapter: () -> Unit,
     val onSeek: (Float) -> Unit,
     val onScrollToTop: () -> Unit,
     val onRetry: () -> Unit,
@@ -158,6 +162,7 @@ fun ReaderScreen(
     val verticalSeekbar by preferences.verticalSeekbar().collectAsState()
     val pageAnimation by preferences.pageTurnAnimation().collectAsState()
     val textSelection by preferences.textSelection().collectAsState()
+    val continuous by preferences.appendNextChapter().collectAsState()
     val showProgress by preferences.showProgress().collectAsState()
     val showStatusLine by preferences.showStatusLine().collectAsState()
     val autoScrollSetting by preferences.autoScrollSpeed().collectAsState()
@@ -277,6 +282,9 @@ fun ReaderScreen(
                             onContinueToNext = actions.onContinueToNextChapter,
                             onContinueToPrevious = actions.onContinueToPreviousChapter,
                             onNearStart = actions.onNearChapterStart,
+                            continuous = continuous,
+                            onPullNext = actions.onPullNextChapter,
+                            onPullPrevious = actions.onPullPreviousChapter,
                             search = state.search,
                             searchToken = state.searchToken,
                             speakingBlock = state.speakingBlock,

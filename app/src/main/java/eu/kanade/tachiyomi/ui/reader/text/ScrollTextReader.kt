@@ -30,6 +30,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -91,6 +92,12 @@ fun ScrollTextReader(
     onContinueToNext: (fraction: Float) -> Unit = {},
     onContinueToPrevious: (fraction: Float) -> Unit = {},
     onNearStart: () -> Unit = {},
+    /** Continuous scrolling; off, pulling past an end opens the neighbouring chapter instead. */
+    continuous: Boolean = false,
+    /** Pulled past the end: the next chapter, at its first line of text. */
+    onPullNext: () -> Unit = {},
+    /** Pulled past the start: the previous chapter, at its end. */
+    onPullPrevious: () -> Unit = {},
     search: ChapterSearch? = null,
     searchToken: Int = 0,
     speakingBlock: Int = -1,
@@ -163,6 +170,25 @@ fun ScrollTextReader(
         }
     }
 
+    val haptics = LocalHapticFeedback.current
+    val currentOnPullNext by rememberUpdatedState(onPullNext)
+    val currentOnPullPrevious by rememberUpdatedState(onPullPrevious)
+    val hasNext by rememberUpdatedState(nextChapter != null)
+    val hasPrevious by rememberUpdatedState(previousChapter != null)
+    val chapterPull = remember(listState, haptics, density) {
+        ChapterPull(
+            threshold = with(density) { PULL_THRESHOLD.toPx() },
+            haptics = haptics,
+            canScrollForward = { listState.canScrollForward },
+            canScrollBackward = { listState.canScrollBackward },
+            hasNext = { hasNext },
+            hasPrevious = { hasPrevious },
+            onNext = { currentOnPullNext() },
+            onPrevious = { currentOnPullPrevious() },
+        )
+    }
+    LaunchedEffect(chapter.id) { chapterPull.reset() }
+
     // Reading aloud keeps the paragraph being spoken on screen, moving only when it is not all there already.
     LaunchedEffect(speakingBlock) {
         if (speakingBlock < 0) return@LaunchedEffect
@@ -233,7 +259,7 @@ fun ScrollTextReader(
         modifier = Modifier
             .fillMaxSize()
             .background(style.background)
-            .nestedScroll(pullAtTop)
+            .nestedScroll(if (continuous) pullAtTop else chapterPull)
             .readerGestures(
                 horizontal = false,
                 swipeEnabled = swipeBetweenChapters,
@@ -322,6 +348,9 @@ fun ScrollTextReader(
         }
     }
 }
+
+/** How far past the end of the chapter the finger has to keep going to open the next one. */
+private val PULL_THRESHOLD = 96.dp
 
 /** LNReader scrolls three quarters of the screen for a tap or a volume key, so a line or two stays in view. */
 private fun LazyListState.screenScroll(forward: Boolean): Float {

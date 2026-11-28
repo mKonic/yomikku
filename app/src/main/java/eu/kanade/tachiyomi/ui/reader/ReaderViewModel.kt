@@ -267,11 +267,16 @@ class ReaderViewModel @JvmOverloads constructor(
         openChapter(chapter, state.value.progress, refresh = true)
     }
 
-    fun loadNextChapter() {
+    /**
+     * Opens the next chapter at its start. [atText] skips its header: the first line of text at the top of the
+     * screen, the transition just above it, as pulling past the end of a chapter lands.
+     */
+    fun loadNextChapter(atText: Boolean = false) {
         val next = state.value.nextChapter ?: return
         viewModelScope.launch {
             updateHistory()
-            openChapter(next, startFraction = 0f)
+            // Any fraction above zero puts the first block at the top instead of the header.
+            openChapter(next, startFraction = if (atText) Float.MIN_VALUE else 0f)
         }
     }
 

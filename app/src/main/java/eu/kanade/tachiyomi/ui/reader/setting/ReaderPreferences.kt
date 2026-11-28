@@ -89,8 +89,11 @@ class ReaderPreferences(
     /** Reading aloud opens the next chapter and carries on when a chapter ends. */
     fun speechContinue() = preferenceStore.getBoolean("pref_text_speech_continue", true)
 
-    /** In scroll mode, show the neighbouring chapters above and below this one, so reading carries on. */
-    fun appendNextChapter() = preferenceStore.getBoolean("pref_text_append_next_chapter", true)
+    /**
+     * In scroll mode, show the neighbouring chapters above and below this one, so reading carries on. Off, pulling
+     * past either end of the chapter opens the neighbouring one.
+     */
+    fun appendNextChapter() = preferenceStore.getBoolean("pref_text_append_next_chapter", false)
 
     fun skipRead() = preferenceStore.getBoolean("skip_read", false)
 
