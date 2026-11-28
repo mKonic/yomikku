@@ -10,7 +10,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
-## [Unreleased]
+## [v1.9.0] - 2026-11-29
 ### Added
 - Reader: text selection in both reading modes, with Remove text and Replace text in the selection menu, which add a
   text replacement for every chapter (as LNReader does).
