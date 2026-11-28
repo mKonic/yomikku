@@ -28,7 +28,6 @@ okio = "com.squareup.okio:okio:3.18.2"
 
 conscrypt-android = "org.conscrypt:conscrypt-android:2.7.0"
 
-quickjs-android = { group = "com.github.zhanghai.quickjs-java", name = "quickjs-android", version = "547f5b1597" }
 
 jsoup = "org.jsoup:jsoup:1.23.2"
 volition = { module = "dev.mkonic:volition", version = "0.4.0" }
@@ -125,7 +124,6 @@ valkyrie = { id = "io.github.composegears.valkyrie", version = "0.5.2" }
 
 [bundles]
 okhttp = ["okhttp-core", "okhttp-logging", "okhttp-brotli", "okhttp-dnsoverhttps", "okhttp-zstd"]
-js-engine = ["quickjs-android"]
 sqlite = ["sqlite-framework", "sqlite-ktx", "sqlite-android"]
 coil = ["coil-core", "coil-gif", "coil-compose", "coil-network-okhttp"]
 shizuku = ["shizuku-api", "shizuku-provider"]

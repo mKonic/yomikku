@@ -132,7 +132,6 @@ android {
                 "libarchive-jni",
                 "libconscrypt_jni",
                 "libimagedecoder2",
-                "libquickjs",
                 "libsqlite3x",
             )
                 .map { "**/$it.so" }
