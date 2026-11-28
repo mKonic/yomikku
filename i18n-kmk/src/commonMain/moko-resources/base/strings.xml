@@ -284,4 +284,6 @@
     <string name="epub_export_no_downloads">Download chapters to export them as an EPUB</string>
     <string name="epub_exporting_progress">Exporting chapter %1$d of %2$d</string>
     <string name="epub_export_failed">Could not export the EPUB: %1$s</string>
+    <string name="webgpu_device_lost">The WebGPU renderer stopped, so the standard reader took over</string>
+    <string name="ext_store_signing_key_changed">Extension repo %1$s now points to %2$s, which is signed by a different key, so it was not updated. If you trust the new repo, remove %1$s and add it again.</string>
 </resources>

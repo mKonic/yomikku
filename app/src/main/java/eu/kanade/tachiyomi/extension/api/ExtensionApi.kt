@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.extension.model.findUpdate
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import mihon.domain.extension.interactor.AddExtensionStore
 import mihon.domain.extension.model.YOMIKKU_STORE_URL
+import mihon.domain.extension.model.FetchedExtensions
 import mihon.domain.extension.repository.ExtensionStoreRepository
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
@@ -50,7 +51,7 @@ internal class ExtensionApi {
         addExtensionStore(YOMIKKU_STORE_URL).onSuccess { yomikkuStoreAdded.set(true) }
     }
 
-    suspend fun findExtensions(): List<Extension.Available> {
+    suspend fun findExtensions(): FetchedExtensions {
         // KMK -->
         val disabledRepos = sourcePreferences.disabledRepos().get()
         // KMK <--
@@ -75,13 +76,17 @@ internal class ExtensionApi {
             return null
         }
 
-        refreshExtensionStores()
+        val changedStores = refreshExtensionStores().toMutableList()
 
         val extensions = if (fromAvailableExtensionList) {
             extensionManager.availableExtensionsFlow.value
         } else {
-            findExtensions().also { lastExtCheck.set(Instant.now().toEpochMilli()) }
+            findExtensions()
+                .also { lastExtCheck.set(Instant.now().toEpochMilli()) }
+                .also { changedStores += it.changedStores }
+                .extensions
         }
+        extensionManager.warnAboutChangedStores(changedStores)
 
         val installedExtensions = ExtensionLoader.loadExtensions(context)
             .mapNotNull { result ->
