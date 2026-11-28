@@ -41,7 +41,8 @@ enum class TapZone { PREVIOUS, MENU, NEXT }
 /**
  * The reader's touch handling, as LNReader's: a tap goes to [onTap] with the third of the screen it landed in
  * ([horizontal] splits left to right, otherwise top to bottom), and a long horizontal swipe to [onSwipe] (true for
- * the next chapter) when [swipeEnabled].
+ * the next chapter) when [swipeEnabled]. Scroll mode's chapter swipe is LNReader's: 180 dp, starting on the half the
+ * swipe heads away from. [pageSwipe] is a page turn's swipe instead, short and from anywhere.
  *
  * Gestures are watched on their way down without being consumed, so the list or pager under them still scrolls.
  * What is not a tap: a touch that stopped a fling ([isScrolling] at the moment of touch, as a browser treats it), a
@@ -53,6 +54,7 @@ enum class TapZone { PREVIOUS, MENU, NEXT }
 fun Modifier.readerGestures(
     horizontal: Boolean,
     swipeEnabled: Boolean,
+    pageSwipe: Boolean = false,
     ignoreScrolling: Boolean,
     isScrolling: () -> Boolean,
     selection: State<Boolean>,
@@ -63,8 +65,8 @@ fun Modifier.readerGestures(
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnSwipe by rememberUpdatedState(onSwipe)
     val currentIsScrolling by rememberUpdatedState(isScrolling)
-    return pointerInput(horizontal, swipeEnabled, ignoreScrolling, selection, claims) {
-        val swipeDistance = SWIPE_DISTANCE.toPx()
+    return pointerInput(horizontal, swipeEnabled, pageSwipe, ignoreScrolling, selection, claims) {
+        val swipeDistance = (if (pageSwipe) PAGE_SWIPE_DISTANCE else SWIPE_DISTANCE).toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val stoppedScroll = !ignoreScrolling && currentIsScrolling()
@@ -91,8 +93,8 @@ fun Modifier.readerGestures(
             if (swipeEnabled && abs(delta.x) > swipeDistance && abs(delta.x) > abs(delta.y) * 2) {
                 val half = size.width / 2f
                 when {
-                    delta.x < 0 && down.position.x >= half -> currentOnSwipe(true)
-                    delta.x > 0 && down.position.x <= half -> currentOnSwipe(false)
+                    delta.x < 0 && (pageSwipe || down.position.x >= half) -> currentOnSwipe(true)
+                    delta.x > 0 && (pageSwipe || down.position.x <= half) -> currentOnSwipe(false)
                 }
             }
         }
@@ -110,3 +112,6 @@ private fun zoneOf(position: Offset, size: IntSize, horizontal: Boolean): TapZon
 
 /** LNReader's 180 CSS pixels, which are dp. */
 private val SWIPE_DISTANCE = 180.dp
+
+/** A page turn's swipe, about what the pager itself needs to move on a page. */
+private val PAGE_SWIPE_DISTANCE = 48.dp

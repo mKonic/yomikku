@@ -169,7 +169,10 @@ fun PagedTextReader(
                 .fillMaxSize()
                 .readerGestures(
                     horizontal = true,
-                    swipeEnabled = false,
+                    // The pager has nothing past the transition pages, so a swipe on one opens the chapter
+                    // beyond it, as a page turn would. The settled page is where the swipe started.
+                    swipeEnabled = true,
+                    pageSwipe = true,
                     ignoreScrolling = autoScrollSpeed > 0,
                     isScrolling = { pagerState.isScrollInProgress },
                     selection = selection,
@@ -180,7 +183,13 @@ fun PagedTextReader(
                             else -> scope.launch { turn(zone == TapZone.NEXT) }
                         }
                     },
-                    onSwipe = {},
+                    onSwipe = { next ->
+                        val page = pagerState.settledPage
+                        when {
+                            next && page == pagerState.pageCount - 1 -> onNextChapter()
+                            !next && page == 0 -> onPreviousChapter()
+                        }
+                    },
                 ),
             key = { it },
         ) { index ->

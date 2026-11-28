@@ -31,7 +31,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Reader taps follow LNReader: in scroll mode a tap opens the menus unless Tap to scroll is on (off by default), which
   scrolls three quarters of a screen, as do the volume keys; in paged mode the side thirds always turn pages. A tap
   that stops a fling, dismisses a selection or opens a link no longer also opens the menus.
-- Turning back past the first page in paged mode opens the previous chapter at its last page.
+- Turning back past the first page in paged mode opens the previous chapter at its last page, and a swipe on a
+  chapter's transition page opens the chapter beyond it, as tapping already did.
 - Paged mode shows the page number and page count instead of a percentage.
 - Text is left-aligned by default, as in LNReader; hyphenation follows the novel's language rather than the phone's.
 
