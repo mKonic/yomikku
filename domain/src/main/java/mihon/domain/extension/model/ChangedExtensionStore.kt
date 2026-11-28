@@ -35,8 +35,11 @@ data class ExtensionStoresRefresh(
  * The extensions listed by the enabled stores.
  *
  * @property changedStores the stores whose extensions were skipped because their URL now serves another store.
+ * @property failedSigningKeys signing keys of the stores whose listing failed or came back empty: an extension
+ * signed with one of them may still be listed even though it's missing from [extensions].
  */
 data class FetchedExtensions(
     val extensions: List<Extension.Available> = emptyList(),
     val changedStores: List<ChangedExtensionStore> = emptyList(),
+    val failedSigningKeys: Set<String> = emptySet(),
 )

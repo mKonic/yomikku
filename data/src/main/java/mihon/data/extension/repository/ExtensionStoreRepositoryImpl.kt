@@ -114,12 +114,13 @@ class ExtensionStoreRepositoryImpl(
     ): FetchedExtensions {
         return try {
             supervisorScope {
-                val results = handler.awaitList {
+                val stores = handler.awaitList {
                     extension_storeQueries.getAll(::extensionStoreMapper)
                 }
                     // KMK -->
                     .filterNot { it.indexUrl in disabledRepos }
-                    // KMK <--
+                // KMK <--
+                val results = stores
                     .map { store ->
                         async {
                             service.getExtensions(store).onFailure {
@@ -135,6 +136,9 @@ class ExtensionStoreRepositoryImpl(
                     changedStores = results.mapNotNull {
                         (it.exceptionOrNull() as? ExtensionStoreChangedException)?.changed
                     },
+                    failedSigningKeys = stores.zip(results)
+                        .filter { (_, result) -> result.getOrNull().isNullOrEmpty() }
+                        .mapTo(HashSet()) { (store, _) -> store.signingKey },
                 )
             }
         } catch (e: Exception) {
