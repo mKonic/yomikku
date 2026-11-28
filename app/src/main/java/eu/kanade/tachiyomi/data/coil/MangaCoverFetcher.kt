@@ -171,7 +171,7 @@ class MangaCoverFetcher(
 
                 // Read from snapshot
                 // KMK -->
-                setRatioAndColorsInScope(mangaCover, bufferedSource = snapshot.toImageSource().source())
+                setRatioAndColorsInScope(mangaCover) { snapshot.toImageSource().source() }
                 // KMK <--
                 return SourceFetchResult(
                     source = snapshot.toImageSource(),
@@ -194,7 +194,7 @@ class MangaCoverFetcher(
                 snapshot = writeToDiskCache(response)
                 if (snapshot != null) {
                     // KMK -->
-                    setRatioAndColorsInScope(mangaCover, bufferedSource = snapshot.toImageSource().source())
+                    setRatioAndColorsInScope(mangaCover) { snapshot.toImageSource().source() }
                     // KMK <--
                     return SourceFetchResult(
                         source = snapshot.toImageSource(),
@@ -206,10 +206,7 @@ class MangaCoverFetcher(
                 // KMK -->
                 // A copy of the body: the colours are read on another coroutine while Coil decodes the live
                 // stream below, and two readers of one stream each get part of the image.
-                setRatioAndColorsInScope(
-                    mangaCover,
-                    bufferedSource = response.peekBody(Long.MAX_VALUE).source(),
-                )
+                setRatioAndColorsInScope(mangaCover) { response.peekBody(Long.MAX_VALUE).source() }
                 // KMK <--
                 // Read from response if cache is unused or unusable
                 return SourceFetchResult(
@@ -354,20 +351,36 @@ class MangaCoverFetcher(
     /**
      * [setRatioAndColorsInScope] is called whenever a cover is loaded with [MangaCoverFetcher.fetch]
      *
-     * @param bufferedSource if not null then it will load bitmap from [BufferedSource], regardless of [ogFile]
      * @param ogFile if not null then it will load bitmap from [File]. If it's null then it will try to load bitmap
      *  from [CoverCache] using either [CoverCache.customCoverCacheDir] or [CoverCache.cacheDir]
-     * @param force if true then it will always re-calculate ratio & color for favorite mangas.
+     * @param force if true then it will re-calculate ratio & colors even if they are known, except in the cases
+     *  where [MangaCoverMetadata.needsColorUpdate] always skips.
+     * @param openSource if given, the bitmap is read from the source it opens, regardless of [ogFile]. Called on
+     *  the calling thread and only when the bitmap is going to be decoded, so a cover whose colours are known is
+     *  never copied. The source must be independent from Coil's; it is closed after use.
      */
     private fun setRatioAndColorsInScope(
         mangaCover: MangaCover,
-        bufferedSource: BufferedSource? = null,
         ogFile: File? = null,
         onlyFavorite: Boolean = !themeCoverBased,
         force: Boolean = false,
+        openSource: (() -> BufferedSource)? = null,
     ) {
-        if (!preloadLibraryColor) {
-            bufferedSource?.close()
+        if (!preloadLibraryColor) return
+        // Runs for every displayed cover and most already have their colours: decide here, before any copy
+        if (!mangaCover.isMangaFavorite) {
+            with(MangaCoverMetadata) { mangaCover.remove() }
+        }
+        if (!MangaCoverMetadata.needsColorUpdate(mangaCover, onlyFavorite, force)) return
+        val bufferedSource = try {
+            openSource?.invoke()
+        } catch (e: Exception) {
+            // A cancelled request or dropped connection; Coil reports it if it matters
+            logcat(LogPriority.WARN, e) { "Failed to open cover source for colours" }
+            return
+        } catch (e: OutOfMemoryError) {
+            // Colours are optional: don't fail the cover's fetch because its copy doesn't fit in memory
+            logcat(LogPriority.ERROR, e) { "Not enough memory to copy cover for colours" }
             return
         }
         scope.launch {

@@ -85,40 +85,12 @@ object MangaCoverMetadata {
     ) {
         if (!mangaCover.isMangaFavorite) {
             mangaCover.remove()
-            if (mangaCover.vibrantCoverColor != null) return
         }
 
-        if (mangaCover.isMangaFavorite && onlyDominantColor && mangaCover.dominantCoverColors != null) return
+        // Ratio isn't used yet, so it's not worth decoding even the bounds when no color is needed
+        if (!needsColorUpdate(mangaCover, onlyDominantColor, force)) return
 
-        val options = BitmapFactory.Options()
-
-        val updateColors =
-            (mangaCover.isMangaFavorite && mangaCover.dominantCoverColors == null) ||
-                (!onlyDominantColor && mangaCover.vibrantCoverColor == null) ||
-                force
-
-        if (updateColors) {
-            /*
-             * + Manga is Favorite & doesn't have dominant color
-             *   For non-favorite, it doesn't care if dominant is there or not, if it has vibrant color then it will
-             *   already be returned from beginning.
-             * + [onlyDominantColor] = false
-             *   - Manga doesn't have vibrant color
-             */
-            options.inSampleSize = SUB_SAMPLE
-        } else {
-            /*
-             * + [onlyDominantColor] = true
-             *   - Manga is Favorite & already have dominant color
-             * + [onlyDominantColor] = false
-             *   - Manga is Favorite & already have dominant color & vibrant color
-             *   - Manga is not Favorite & already have vibrant color (already skip at beginning)
-             */
-            // Just trying to update ratio without actual reading bitmap (bitmap will be null)
-            options.inJustDecodeBounds = true
-            // Don't even need to update ratio because we don't use it yet.
-            return
-        }
+        val options = BitmapFactory.Options().apply { inSampleSize = SUB_SAMPLE }
 
         val file = ogFile
             ?: coverCache.getCustomCoverFile(mangaCover.mangaId).takeIf { it.exists() }
@@ -151,6 +123,25 @@ object MangaCoverMetadata {
         }
         if (mangaCover.isMangaFavorite && options.outWidth != -1 && options.outHeight != -1) {
             mangaCover.ratio = options.outWidth / options.outHeight.toFloat()
+        }
+    }
+
+    /**
+     * Whether [setRatioAndColors] would decode the cover's bitmap to extract colors:
+     *  - Non-favorite manga: if it has no [MangaCover.vibrantCoverColor] yet, and that is wanted (not
+     *  [onlyDominantColor]) or [force]d.
+     *  - Favorite manga with [onlyDominantColor]: if it has no [MangaCover.dominantCoverColors] yet (ignores [force]).
+     *  - Other favorite manga: if it misses either color, or if [force]d.
+     */
+    fun needsColorUpdate(
+        mangaCover: MangaCover,
+        onlyDominantColor: Boolean = true,
+        force: Boolean = false,
+    ): Boolean {
+        return when {
+            !mangaCover.isMangaFavorite -> mangaCover.vibrantCoverColor == null && (!onlyDominantColor || force)
+            onlyDominantColor -> mangaCover.dominantCoverColors == null
+            else -> mangaCover.dominantCoverColors == null || mangaCover.vibrantCoverColor == null || force
         }
     }
 
