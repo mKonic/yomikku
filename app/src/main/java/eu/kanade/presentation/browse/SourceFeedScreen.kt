@@ -12,6 +12,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
@@ -23,6 +24,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.BulkSelectionToolbar
 import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -49,30 +51,34 @@ sealed class SourceFeedUI {
 
     abstract val results: List<Manga>?
 
-    abstract fun withResults(results: List<Manga>?): SourceFeedUI
+    /** Why the row has no results, when loading them failed; shown instead of "No results found". */
+    abstract val error: Throwable?
 
-    data class Latest(override val results: List<Manga>?) : SourceFeedUI() {
+    abstract fun withResults(results: List<Manga>?, error: Throwable? = null): SourceFeedUI
+
+    data class Latest(override val results: List<Manga>?, override val error: Throwable? = null) : SourceFeedUI() {
         override val id: Long = -1
         override val title: StringResource
             get() = MR.strings.latest
 
-        override fun withResults(results: List<Manga>?): SourceFeedUI {
-            return copy(results = results)
+        override fun withResults(results: List<Manga>?, error: Throwable?): SourceFeedUI {
+            return copy(results = results, error = error)
         }
     }
-    data class Browse(override val results: List<Manga>?) : SourceFeedUI() {
+    data class Browse(override val results: List<Manga>?, override val error: Throwable? = null) : SourceFeedUI() {
         override val id: Long = -2
         override val title: StringResource
             get() = MR.strings.browse
 
-        override fun withResults(results: List<Manga>?): SourceFeedUI {
-            return copy(results = results)
+        override fun withResults(results: List<Manga>?, error: Throwable?): SourceFeedUI {
+            return copy(results = results, error = error)
         }
     }
     data class SourceSavedSearch(
         val feed: FeedSavedSearch,
         val savedSearch: SavedSearch,
         override val results: List<Manga>?,
+        override val error: Throwable? = null,
     ) : SourceFeedUI() {
         override val id: Long
             get() = feed.id
@@ -80,8 +86,8 @@ sealed class SourceFeedUI {
         override val title: String
             get() = savedSearch.name
 
-        override fun withResults(results: List<Manga>?): SourceFeedUI {
-            return copy(results = results)
+        override fun withResults(results: List<Manga>?, error: Throwable?): SourceFeedUI {
+            return copy(results = results, error = error)
         }
     }
 }
@@ -289,7 +295,12 @@ fun SourceFeedItem(
             GlobalSearchLoadingResultItem()
         }
         results.isEmpty() -> {
-            GlobalSearchErrorResultItem(message = stringResource(MR.strings.no_results_found))
+            // A failed load says why (a Cloudflare challenge, a timeout), as global search does.
+            val context = LocalContext.current
+            GlobalSearchErrorResultItem(
+                message = item.error?.let { with(context) { it.formattedMessage } }
+                    ?: stringResource(MR.strings.no_results_found),
+            )
         }
         else -> {
             GlobalSearchCardRow(

@@ -43,6 +43,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Fixed
 - Reader: the menu icons and text were dark and hard to see with a dark app theme.
+- A source's home rows said "No results found" when loading failed; they now say why (a Cloudflare challenge, no
+  connection).
 
 ## [v1.8.0] - 2026-11-28
 ### Added

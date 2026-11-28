@@ -25,6 +25,7 @@ import exh.util.nullIfBlank
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -210,6 +211,7 @@ open class SourceFeedScreenModel(
         screenModelScope.launch {
             feedSavedSearch.map { sourceFeed ->
                 async {
+                    var error: Throwable? = null
                     val page = try {
                         withContext(coroutineDispatcher) {
                             when (sourceFeed) {
@@ -222,7 +224,9 @@ open class SourceFeedScreenModel(
                                 )
                             }
                         }.mangas
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        error = e
                         emptyList()
                     }
 
@@ -238,7 +242,7 @@ open class SourceFeedScreenModel(
                     mutableState.update { state ->
                         state.copy(
                             items = state.items.map { item ->
-                                if (item.id == sourceFeed.id) sourceFeed.withResults(titles) else item
+                                if (item.id == sourceFeed.id) sourceFeed.withResults(titles, error) else item
                             }.toImmutableList(),
                         )
                     }
