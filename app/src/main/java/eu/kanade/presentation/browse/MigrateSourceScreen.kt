@@ -191,7 +191,8 @@ private fun MigrateSourceList(
                         .filter {
                             !filterObsoleteSource ||
                                 (
-                                    it.first.installedExtension?.isObsolete != false
+                                    // Not installed, or obsolete: not a built-in source such as the local one
+                                    (it.first.isStub || it.first.installedExtension?.isObsolete == true)
                                     )
                         },
                     // KMK <--
