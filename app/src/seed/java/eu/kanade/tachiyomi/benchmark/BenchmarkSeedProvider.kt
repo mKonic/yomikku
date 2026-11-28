@@ -51,6 +51,7 @@ class BenchmarkSeedProvider : ContentProvider() {
                     "seeded"
                 }
                 "mode" -> {
+                    runBlocking { withTimeout(SEED_TIMEOUT_MS) { awaitAppReady() } }
                     val mode = ReaderPreferences.ReadingMode.valueOf(arg.orEmpty())
                     Injekt.get<ReaderPreferences>().readingMode().set(mode)
                     "mode $mode"
@@ -71,6 +72,7 @@ class BenchmarkSeedProvider : ContentProvider() {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?) = 0
 
     private suspend fun seed(context: Context) {
+        awaitAppReady()
         Injekt.get<BasePreferences>().shownOnboardingFlow().set(true)
         Injekt.get<LibraryPreferences>().showContinueReadingButton().set(true)
 
@@ -97,6 +99,14 @@ class BenchmarkSeedProvider : ContentProvider() {
         }
         val update = source.getMangaUpdate(sManga, emptyList(), fetchDetails = false, fetchChapters = true)
         Injekt.get<SyncChaptersWithSource>().await(update.chapters, manga.copy(favorite = true), source)
+    }
+
+    /**
+     * A provider starts before the application's onCreate, and a call can arrive while that is still registering the
+     * app's dependencies, so wait for them.
+     */
+    private suspend fun awaitAppReady() {
+        while (runCatching { Injekt.get<BasePreferences>() }.isFailure) delay(APP_READY_POLL_MS)
     }
 
     /** Chapters of plain generated prose, long enough to scroll and page through, the same on every run. */
@@ -137,6 +147,7 @@ class BenchmarkSeedProvider : ContentProvider() {
         const val LIST_ATTEMPTS = 50
         const val LIST_RETRY_MS = 200L
         const val SEED_TIMEOUT_MS = 30_000L
+        const val APP_READY_POLL_MS = 100L
 
         val WORDS = listOf(
             "the", "river", "carried", "a", "lantern", "past", "quiet", "houses", "and", "she", "watched", "it",
