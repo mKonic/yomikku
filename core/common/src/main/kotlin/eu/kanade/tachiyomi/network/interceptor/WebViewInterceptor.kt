@@ -17,6 +17,8 @@ import okhttp3.Request
 import okhttp3.Response
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.i18n.MR
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantReadWriteLock
@@ -50,7 +52,13 @@ abstract class WebViewInterceptor(
 
     // KMK --> one challenge per host at a time (mihonapp/mihon#3858)
     private val hostLocks = HostLocks()
+
+    // Challenges tried per host, solved or not. Only changed under the host's write lock.
+    private val attempts = ConcurrentHashMap<String, Int>()
     // KMK <--
+
+    /** Thrown to requests that queued behind an attempt at the challenge which failed. */
+    protected open fun failedWhileQueued(): IOException = IOException("Challenge failed for a request ahead")
 
     abstract fun shouldIntercept(response: Response): Boolean
 
@@ -74,7 +82,7 @@ abstract class WebViewInterceptor(
 
         return hostLocks.withLock(url.host) { lock ->
             // Requests to the host run side by side; only a challenge takes the host for itself.
-            val response = lock.read { chain.proceed(request) }
+            val (response, attempt) = lock.read { chain.proceed(request) to attempts[url.host] }
             if (!shouldIntercept(response)) return@withLock response
             val nonce = getNonce(url)
 
@@ -88,7 +96,17 @@ abstract class WebViewInterceptor(
                     response.close()
                     return@write null
                 }
-                resolve(chain, request, response, nonce)
+                if (attempts[url.host] != attempt) {
+                    // Another request tried while this one waited and failed: another WebView would only fail
+                    // again, keeping every request to the host waiting up to 30 seconds each.
+                    response.close()
+                    throw failedWhileQueued()
+                }
+                try {
+                    resolve(chain, request, response, nonce)
+                } finally {
+                    attempts.merge(url.host, 1, Int::plus)
+                }
             }
         } ?: chain.proceed(request)
     }

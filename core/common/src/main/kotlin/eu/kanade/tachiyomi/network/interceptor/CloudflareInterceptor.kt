@@ -50,6 +50,8 @@ class CloudflareInterceptor(
         return response.header("cf-mitigated") == "challenge" && response.header("Server") in SERVER_CHECK
     }
 
+    override fun failedWhileQueued() = IOException(context.stringResource(MR.strings.information_cloudflare_bypass_failure))
+
     override fun getNonce(url: HttpUrl): String? = cookieManager.get(url).firstOrNull {
         it.name == "cf_clearance"
     }?.value
@@ -149,7 +151,8 @@ class CloudflareInterceptor(
                     object {
                         @Suppress("unused")
                         @JavascriptInterface
-                        fun postMessage(event: String) = handleEvent(event)
+                        // Called on the JavaBridge thread; the state it sets is read on the main thread
+                        fun postMessage(event: String) = executor.execute { handleEvent(event) }
                     },
                     BRIDGE,
                 )
