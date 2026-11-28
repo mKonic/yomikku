@@ -26,7 +26,7 @@ import uy.kohesive.injekt.api.get
 import java.io.File
 
 /**
- * Puts a freshly cleared benchmark build into the state a reader is in, so benchmarks never depend on whatever the
+ * Puts a freshly cleared benchmark or debug build into the state a reader is in, so benchmarks never depend on whatever the
  * device had and never stop at first-run screens: onboarding done, storage in the app's own external folder (no
  * permission or folder picker), the library's resume button on, and one generated novel in the local source,
  * favourited with its chapters, so the reader opens offline.
@@ -34,7 +34,7 @@ import java.io.File
  * A provider rather than a broadcast receiver: some phones (RedMagic's auto-start control) won't start a stopped app
  * for a broadcast, but do for a provider call, and the call waits for the answer:
  *
- *     adb shell content call --uri content://app.yomikku.benchmark.seed --method seed
+ *     adb shell content call --uri content://<package>.seed --method seed
  *
  * answers `Bundle[{result=seeded}]`, or the error. Calling it again changes nothing.
  *

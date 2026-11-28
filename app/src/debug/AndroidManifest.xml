@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application>
 
@@ -11,6 +12,13 @@
             android:name="eu.kanade.tachiyomi.debug.bridge.KomikkuVolitionProvider"
             android:authorities="${applicationId}.volition.map"
             android:exported="false" />
+
+        <!-- Puts a cleared app into a known state for local test runs; see BenchmarkSeedProvider. -->
+        <provider
+            android:name="eu.kanade.tachiyomi.benchmark.BenchmarkSeedProvider"
+            android:authorities="${applicationId}.seed"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
 
     </application>
 

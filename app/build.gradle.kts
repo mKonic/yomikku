@@ -104,6 +104,9 @@ android {
     sourceSets {
         getByName("preview").res.srcDirs("src/beta/res")
         getByName("benchmark").res.srcDirs("src/debug/res")
+        // The state seeder (BenchmarkSeedProvider) for builds that tests drive: benchmarks and the stress runs.
+        getByName("benchmark").java.srcDirs("src/seed/java")
+        getByName("debug").java.srcDirs("src/seed/java")
     }
 
     // KMK --> every ABI plus a universal APK. Narrow it for a one-off with `-Pabis=x86_64` - an
