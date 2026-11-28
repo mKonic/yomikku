@@ -179,7 +179,8 @@ class ReaderViewModel @JvmOverloads constructor(
      * parsed, and [previousLoaded] and [nextLoaded] its neighbours' when kept from the chapter open before.
      *
      * [seamless] is for scrolling from one chapter into the next: the reader already shows the text where it is,
-     * so it is not told to move.
+     * so it is not told to move. [direction] is 1 for the next chapter and -1 for the previous one, which the
+     * reader shows coming in from that side; 0 opens it in place.
      */
     private fun openChapter(
         chapter: Chapter,
@@ -189,6 +190,7 @@ class ReaderViewModel @JvmOverloads constructor(
         nextLoaded: ChapterDocument? = null,
         seamless: Boolean = false,
         refresh: Boolean = false,
+        direction: Int = 0,
     ) {
         loadJob?.cancel()
         previousLoadJob?.cancel()
@@ -216,6 +218,8 @@ class ReaderViewModel @JvmOverloads constructor(
                 search = it.search?.let { search -> loaded?.let { doc -> ChapterSearch.find(doc, search.query) } },
                 // A new token makes the content jump to startFraction even when it equals the old value.
                 restoreToken = if (seamless) it.restoreToken else it.restoreToken + 1,
+                openCount = if (seamless) it.openCount else it.openCount + 1,
+                openDirection = if (seamless) it.openDirection else direction,
                 restoreFraction = startFraction,
             )
         }
@@ -276,7 +280,7 @@ class ReaderViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             updateHistory()
             // Any fraction above zero puts the first block at the top instead of the header.
-            openChapter(next, startFraction = if (atText) Float.MIN_VALUE else 0f)
+            openChapter(next, startFraction = if (atText) Float.MIN_VALUE else 0f, direction = 1)
         }
     }
 
@@ -342,7 +346,7 @@ class ReaderViewModel @JvmOverloads constructor(
         val previous = state.value.previousChapter ?: return
         viewModelScope.launch {
             updateHistory()
-            openChapter(previous, startFraction = if (atEnd) 1f else previous.startFraction())
+            openChapter(previous, startFraction = if (atEnd) 1f else previous.startFraction(), direction = -1)
         }
     }
 
@@ -780,6 +784,12 @@ class ReaderViewModel @JvmOverloads constructor(
         /** Where the content should scroll to when [restoreToken] changes. */
         val restoreFraction: Float = 0f,
         val restoreToken: Int = 0,
+        /**
+         * Changes each time a chapter is opened other than by scrolling into it; [openDirection] is the side it
+         * comes in from (1 next, -1 previous, 0 in place).
+         */
+        val openCount: Int = 0,
+        val openDirection: Int = 0,
         val menuVisible: Boolean = false,
         /**
          * Whether the chapter is being read aloud, the index of the block being spoken and the offset in the

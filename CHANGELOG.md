@@ -33,6 +33,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   that stops a fling, dismisses a selection or opens a link no longer also opens the menus.
 - Turning back past the first page in paged mode opens the previous chapter at its last page, and a swipe on a
   chapter's transition page opens the chapter beyond it, as tapping already did.
+- A chapter opened by turning or pulling to it slides in from that side, and paged mode gives a haptic tick when a
+  turn goes into another chapter.
 - Paged mode shows the page number and page count instead of a percentage.
 - Text is left-aligned by default, as in LNReader; hyphenation follows the novel's language rather than the phone's.
 

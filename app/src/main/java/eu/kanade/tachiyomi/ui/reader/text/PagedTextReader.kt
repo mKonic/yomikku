@@ -25,9 +25,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
@@ -104,8 +106,18 @@ fun PagedTextReader(
             pageCount = { laidOut.size + 2 },
         )
         val scope = rememberCoroutineScope()
+        // Turning past a transition page into another chapter ticks, as the pull does in scroll mode.
+        val haptics = LocalHapticFeedback.current
+        val toNextChapter = {
+            haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            onNextChapter()
+        }
+        val toPreviousChapter = {
+            haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            onPreviousChapter()
+        }
         val turn: suspend (Boolean) -> Unit = { forward ->
-            pagerState.turn(forward, animatePages, onPreviousChapter, onNextChapter)
+            pagerState.turn(forward, animatePages, toPreviousChapter, toNextChapter)
         }
 
         LaunchedEffect(restoreToken) {
@@ -186,8 +198,8 @@ fun PagedTextReader(
                     onSwipe = { next ->
                         val page = pagerState.settledPage
                         when {
-                            next && page == pagerState.pageCount - 1 -> onNextChapter()
-                            !next && page == 0 -> onPreviousChapter()
+                            next && page == pagerState.pageCount - 1 -> toNextChapter()
+                            !next && page == 0 -> toPreviousChapter()
                         }
                     },
                 ),

@@ -2,6 +2,9 @@ package eu.kanade.presentation.reader
 
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -42,6 +45,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -233,64 +237,66 @@ fun ReaderScreen(
                     onReplace = { replacing = it },
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    if (paged) {
-                        PagedTextReader(
-                            document = document,
-                            style = style,
-                            chapter = chapter,
-                            previousChapter = state.previousChapter,
-                            nextChapter = state.nextChapter,
-                            restoreToken = state.restoreToken,
-                            restoreFraction = state.restoreFraction,
-                            navigation = navigation,
-                            animatePages = pageAnimation,
-                            selection = selectionShown,
-                            onProgress = actions.onProgress,
-                            onPageChange = { index, count ->
-                                page = index
-                                pages = count
-                            },
-                            onToggleMenus = actions.onToggleMenus,
-                            onPreviousChapter = actions.onPreviousChapterAtEnd,
-                            onNextChapter = actions.onNextChapter,
-                            search = state.search,
-                            searchToken = state.searchToken,
-                            speakingBlock = state.speakingBlock,
-                            speakingOffset = state.speakingOffset,
-                            autoScrollSpeed = autoScrollSpeed,
-                            onAutoScrollEnd = actions.onAutoScrollEnd,
-                        )
-                    } else {
-                        ScrollTextReader(
-                            document = document,
-                            style = style,
-                            chapter = chapter,
-                            previousChapter = state.previousChapter,
-                            nextChapter = state.nextChapter,
-                            restoreToken = state.restoreToken,
-                            restoreFraction = state.restoreFraction,
-                            navigation = navigation,
-                            tapToScroll = tapToScroll,
-                            swipeBetweenChapters = swipeChapters,
-                            selection = selectionShown,
-                            onProgress = actions.onProgress,
-                            onToggleMenus = actions.onToggleMenus,
-                            onPreviousChapter = actions.onPreviousChapter,
-                            onNextChapter = actions.onNextChapter,
-                            previousDocument = state.previousDocument,
-                            nextDocument = state.nextDocument,
-                            onContinueToNext = actions.onContinueToNextChapter,
-                            onContinueToPrevious = actions.onContinueToPreviousChapter,
-                            onNearStart = actions.onNearChapterStart,
-                            continuous = continuous,
-                            onPullNext = actions.onPullNextChapter,
-                            onPullPrevious = actions.onPullPreviousChapter,
-                            search = state.search,
-                            searchToken = state.searchToken,
-                            speakingBlock = state.speakingBlock,
-                            autoScrollSpeed = autoScrollSpeed,
-                            onAutoScrollEnd = actions.onAutoScrollEnd,
-                        )
+                    ChapterEntrance(key = state.openCount, direction = state.openDirection, horizontal = paged) {
+                        if (paged) {
+                            PagedTextReader(
+                                document = document,
+                                style = style,
+                                chapter = chapter,
+                                previousChapter = state.previousChapter,
+                                nextChapter = state.nextChapter,
+                                restoreToken = state.restoreToken,
+                                restoreFraction = state.restoreFraction,
+                                navigation = navigation,
+                                animatePages = pageAnimation,
+                                selection = selectionShown,
+                                onProgress = actions.onProgress,
+                                onPageChange = { index, count ->
+                                    page = index
+                                    pages = count
+                                },
+                                onToggleMenus = actions.onToggleMenus,
+                                onPreviousChapter = actions.onPreviousChapterAtEnd,
+                                onNextChapter = actions.onNextChapter,
+                                search = state.search,
+                                searchToken = state.searchToken,
+                                speakingBlock = state.speakingBlock,
+                                speakingOffset = state.speakingOffset,
+                                autoScrollSpeed = autoScrollSpeed,
+                                onAutoScrollEnd = actions.onAutoScrollEnd,
+                            )
+                        } else {
+                            ScrollTextReader(
+                                document = document,
+                                style = style,
+                                chapter = chapter,
+                                previousChapter = state.previousChapter,
+                                nextChapter = state.nextChapter,
+                                restoreToken = state.restoreToken,
+                                restoreFraction = state.restoreFraction,
+                                navigation = navigation,
+                                tapToScroll = tapToScroll,
+                                swipeBetweenChapters = swipeChapters,
+                                selection = selectionShown,
+                                onProgress = actions.onProgress,
+                                onToggleMenus = actions.onToggleMenus,
+                                onPreviousChapter = actions.onPreviousChapter,
+                                onNextChapter = actions.onNextChapter,
+                                previousDocument = state.previousDocument,
+                                nextDocument = state.nextDocument,
+                                onContinueToNext = actions.onContinueToNextChapter,
+                                onContinueToPrevious = actions.onContinueToPreviousChapter,
+                                onNearStart = actions.onNearChapterStart,
+                                continuous = continuous,
+                                onPullNext = actions.onPullNextChapter,
+                                onPullPrevious = actions.onPullPreviousChapter,
+                                search = state.search,
+                                searchToken = state.searchToken,
+                                speakingBlock = state.speakingBlock,
+                                autoScrollSpeed = autoScrollSpeed,
+                                onAutoScrollEnd = actions.onAutoScrollEnd,
+                            )
+                        }
                     }
                 }
             }
@@ -782,3 +788,35 @@ private fun VerticalChapterNavigator(
         }
     }
 }
+
+/**
+ * A chapter opened by turning to it slides in from the side it was turned toward: from the right or left in paged
+ * mode, from below or above in scroll mode. Opened in place ([direction] 0), it just appears.
+ */
+@Composable
+private fun ChapterEntrance(key: Int, direction: Int, horizontal: Boolean, content: @Composable () -> Unit) {
+    key(key) {
+        val progress = remember { Animatable(if (direction == 0) 1f else 0f) }
+        LaunchedEffect(Unit) {
+            progress.animateTo(1f, tween(ENTRANCE_MILLIS, easing = FastOutSlowInEasing))
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val remaining = 1f - progress.value
+                    alpha = 1f - remaining * ENTRANCE_FADE
+                    if (horizontal) {
+                        translationX = direction * size.width * ENTRANCE_SHIFT_X * remaining
+                    } else {
+                        translationY = direction * size.height * ENTRANCE_SHIFT_Y * remaining
+                    }
+                },
+        ) { content() }
+    }
+}
+
+private const val ENTRANCE_MILLIS = 220
+private const val ENTRANCE_FADE = 0.7f
+private const val ENTRANCE_SHIFT_X = 0.3f
+private const val ENTRANCE_SHIFT_Y = 0.12f
