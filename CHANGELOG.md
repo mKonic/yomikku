@@ -10,6 +10,43 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## [Unreleased]
+### Added
+- Custom smart-update intervals, and the library filter for them, in release builds.
+- A warning when a saved extension repo now points to a repo signed by a different key, which is no longer updated
+  until it is removed and added again.
+- Confirmation before resetting the info of selected library entries.
+
+### Improved
+- Requests queued behind a failed Cloudflare challenge fail at once instead of each opening its own WebView.
+
+### Fixed
+- MyAnimeList: logging in failed when Android stopped the app while the browser was open.
+- Resuming from History started from the first chapter when chapter filters hid the last read one or it was gone;
+  double-tapping the History tab could resume an entry hidden by the search or filters.
+- Extensions showed as obsolete when their repo failed to load, and a repo saved without a key listed nothing until
+  its first refresh.
+- Global search and migration search hid one of two sources sharing a name and language.
+- Sync restored chapters, tracking, history, edited info and private settings even when the sync settings left them
+  out, undid library additions and removals made on the other device, and rolled back notes and memo.
+- Chapters sent to trackers twice when the last page was reached twice in a row.
+- Updates could replace an entry's source cover URL with its custom cover.
+- Sources sharing a download folder lost their link to it after a restart.
+- Migration: migrating an entry onto itself deleted its downloads, failed migrations were silent, the Migrate tab
+  could load forever, and its obsolete filter and descending sort were wrong.
+- An app lock time range crossing midnight never locked the app.
+- Browse > Sources crashed on a source category named "lastused", and a source feed row whose saved search was gone
+  crashed the feed; a 21st feed row could be added.
+- Long-press range selection could go out of bounds after the list changed.
+- Editing a local entry's info with the status left on Default cleared its status; reset custom info came back after
+  a restart.
+- Closing a chapter selection flashed the remove-bookmark button.
+- WebView: JavaScript dialogs of a page could pop up after its screen closed, header names were matched
+  case-sensitively and a source URL with upper-case letters lost its headers.
+- Startup crash on Android TV devices without Chrome.
+- Cover colours: a cover was copied into memory even when its colours were known, and the colour map wasn't
+  thread-safe.
+
 ## [v1.7.0] - 2026-11-07
 ### Added
 - An "All" download option, on the entry page and for library selections, that queues every chapter not yet
