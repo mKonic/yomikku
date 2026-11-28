@@ -10,7 +10,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
-## [Unreleased]
+## [v1.8.0] - 2026-11-28
 ### Added
 - Custom smart-update intervals, and the library filter for them, in release builds.
 - A warning when a saved extension repo now points to a repo signed by a different key, which is no longer updated
