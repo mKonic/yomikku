@@ -9,8 +9,8 @@ import eu.kanade.tachiyomi.extension.model.LoadResult
 import eu.kanade.tachiyomi.extension.model.findUpdate
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import mihon.domain.extension.interactor.AddExtensionStore
-import mihon.domain.extension.model.YOMIKKU_STORE_URL
 import mihon.domain.extension.model.FetchedExtensions
+import mihon.domain.extension.model.YOMIKKU_STORE_URL
 import mihon.domain.extension.repository.ExtensionStoreRepository
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
