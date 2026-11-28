@@ -26,6 +26,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -58,13 +59,16 @@ private class ScrollLayout(
     val current: ChapterDocument,
     val next: ChapterDocument?,
 ) {
-    /** The item between the previous chapter (or nothing) and this one: the transition and this chapter's title. */
+    /** The transition between the previous chapter (or nothing) and this one, followed by this chapter's title. */
     val boundary = if (previous != null) previous.blocks.size + 1 else 0
-    val currentFirst = boundary + 1
+    val title = boundary + 1
+    val currentFirst = boundary + 2
 
     /** The item after this chapter's last block: its footer, or the transition into the appended next chapter. */
     val currentEnd = currentFirst + current.blocks.size
-    val nextFirst = currentEnd + 1
+
+    /** The appended next chapter's first block, after the transition and its title. */
+    val nextFirst = currentEnd + 2
 }
 
 /**
@@ -125,6 +129,11 @@ fun ScrollTextReader(
             return@LaunchedEffect
         }
         val offset = (restoreFraction * document.length).toInt()
+        // Just past zero (pulled into from the chapter before): the title at the top, the transition above it.
+        if (offset == 0) {
+            listState.scrollToItem(at.title)
+            return@LaunchedEffect
+        }
         val blockIndex = document.blockIndexAt(offset)
         listState.scrollToItem(at.currentFirst + blockIndex)
         val block = document.blocks.getOrNull(blockIndex) ?: return@LaunchedEffect
@@ -280,20 +289,14 @@ fun ScrollTextReader(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = if (continuous) 0f else chapterPull.offset },
             contentPadding = PaddingValues(horizontal = style.horizontalPadding, vertical = style.verticalPadding),
         ) {
             val previous = layout.previous
             if (previous != null && previousChapter != null) {
-                item(key = "before-${previousChapter.id}") {
-                    DisableSelection {
-                        Text(
-                            text = previousChapter.name,
-                            style = style.heading,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                        )
-                    }
-                }
+                item(key = "title-${previousChapter.id}") { ChapterTitle(previousChapter.name, style) }
                 itemsIndexed(previous.blocks, key = { index, _ -> "${previousChapter.id}-$index" }) { _, block ->
                     BlockContent(block, style, Modifier.padding(bottom = style.paragraphSpacing))
                 }
@@ -301,7 +304,7 @@ fun ScrollTextReader(
                     ChapterBoundary(
                         style = style,
                         current = previousChapter,
-                        title = chapter.name,
+                        title = null,
                         neighbour = chapter,
                         onClick = {},
                         atStart = false,
@@ -312,13 +315,14 @@ fun ScrollTextReader(
                     ChapterBoundary(
                         style = style,
                         current = chapter,
-                        title = chapter.name,
+                        title = null,
                         neighbour = previousChapter,
                         onClick = onPreviousChapter,
                         atStart = true,
                     )
                 }
             }
+            item(key = "title-${chapter.id}") { ChapterTitle(chapter.name, style) }
             itemsIndexed(document.blocks, key = { index, _ -> "${chapter.id}-$index" }) { index, block ->
                 BlockContent(
                     block = block,
@@ -334,13 +338,14 @@ fun ScrollTextReader(
                 ChapterBoundary(
                     style = style,
                     current = chapter,
-                    title = nextChapter?.name.takeIf { next != null },
+                    title = null,
                     neighbour = nextChapter,
                     onClick = onNextChapter,
                     atStart = false,
                 )
             }
             if (next != null && nextChapter != null) {
+                item(key = "title-${nextChapter.id}") { ChapterTitle(nextChapter.name, style) }
                 itemsIndexed(next.blocks, key = { index, _ -> "${nextChapter.id}-$index" }) { _, block ->
                     BlockContent(block, style, Modifier.padding(bottom = style.paragraphSpacing))
                 }
@@ -383,3 +388,15 @@ private const val AUTO_SCROLL_DP_PER_STEP = 4
 
 /** How long auto-scroll waits after a drag before it moves the text again. */
 private val AUTO_SCROLL_RESUME_DELAY = 600.milliseconds
+
+/** A chapter's title in scroll mode, its own item so a chapter can open with it at the top of the screen. */
+@Composable
+private fun ChapterTitle(name: String, style: ReaderTextStyle) {
+    DisableSelection {
+        Text(
+            text = name,
+            style = style.heading,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 32.dp),
+        )
+    }
+}

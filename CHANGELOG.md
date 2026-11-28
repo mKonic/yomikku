@@ -14,8 +14,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Added
 - Reader: text selection in both reading modes, with Remove text and Replace text in the selection menu, which add a
   text replacement for every chapter (as LNReader does).
-- Reader: pulling a little further past the end of a chapter opens the next one at its first line of text, and past
-  the start opens the previous one at its end, with a haptic tick when letting go will switch.
+- Reader: pulling a little further past the end of a chapter opens the next one at its title, and past the start
+  opens the previous one at its end, with a haptic tick when letting go will switch; pulling back below that point
+  calls it off.
 - Reader: continuous scrolling (now an option, off by default) also carries on up into the previous chapter; after
   reading into the next chapter, the one before stays above it.
 - Reader: search in the chapter, Refresh chapter (fetches it again past the cache), Open in browser and Share, a
