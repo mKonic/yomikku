@@ -1,5 +1,6 @@
 package eu.kanade.presentation.reader
 
+import android.speech.tts.Voice
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -26,8 +28,10 @@ import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.text.ReaderFonts
+import eu.kanade.tachiyomi.ui.reader.text.title
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Add
@@ -48,6 +52,7 @@ import kotlin.math.roundToInt
 @Composable
 fun ReaderSettingsSheet(
     preferences: ReaderPreferences,
+    voices: () -> List<Voice>,
     novelReadingMode: ReaderPreferences.ReadingMode?,
     onNovelReadingModeChange: (ReaderPreferences.ReadingMode?) -> Unit,
     onDismissRequest: () -> Unit,
@@ -57,6 +62,7 @@ fun ReaderSettingsSheet(
         tabTitles = persistentListOf(
             stringResource(KMR.strings.reader_settings_text),
             stringResource(MR.strings.pref_category_general),
+            stringResource(KMR.strings.reader_settings_tts),
         ),
     ) { page ->
         Column(
@@ -66,7 +72,8 @@ fun ReaderSettingsSheet(
         ) {
             when (page) {
                 0 -> TextPage(preferences, novelReadingMode, onNovelReadingModeChange)
-                1 -> GeneralPage(preferences)
+                1 -> GeneralPage(preferences, novelReadingMode)
+                2 -> SpeechPage(preferences, voices)
             }
         }
     }
@@ -133,10 +140,28 @@ private fun TextPage(
 }
 
 @Composable
-private fun GeneralPage(preferences: ReaderPreferences) {
+private fun GeneralPage(preferences: ReaderPreferences, novelReadingMode: ReaderPreferences.ReadingMode?) {
+    val defaultMode by preferences.readingMode().collectAsState()
+    val paged = (novelReadingMode ?: defaultMode) == ReaderPreferences.ReadingMode.PAGED
+
+    HeadingItem(KMR.strings.reader_settings_display)
+    CheckboxItem(stringResource(MR.strings.pref_fullscreen), preferences.fullscreen())
+    CheckboxItem(stringResource(KMR.strings.reader_settings_show_time_battery), preferences.showStatusLine())
+    CheckboxItem(stringResource(KMR.strings.reader_settings_show_progress), preferences.showProgress())
+    if (!paged) CheckboxItem(stringResource(KMR.strings.reader_settings_vertical_seekbar), preferences.verticalSeekbar())
+    CheckboxItem(stringResource(KMR.strings.reader_settings_bionic), preferences.bionicReading())
     CheckboxItem(stringResource(KMR.strings.reader_settings_show_images), preferences.showImages())
-    CheckboxItem(stringResource(KMR.strings.reader_settings_tap_to_turn), preferences.tapToTurnPages())
-    CheckboxItem(stringResource(KMR.strings.reader_settings_append_next_chapter), preferences.appendNextChapter())
+    CheckboxItem(stringResource(KMR.strings.reader_settings_text_selection), preferences.textSelection())
+    CheckboxItem(stringResource(MR.strings.pref_keep_screen_on), preferences.keepScreenOn())
+
+    HeadingItem(KMR.strings.reader_settings_navigation)
+    if (paged) {
+        CheckboxItem(stringResource(KMR.strings.reader_settings_page_animation), preferences.pageTurnAnimation())
+    } else {
+        CheckboxItem(stringResource(KMR.strings.reader_settings_tap_to_scroll), preferences.tapToScroll())
+        CheckboxItem(stringResource(KMR.strings.reader_settings_swipe_chapters), preferences.swipeBetweenChapters())
+        CheckboxItem(stringResource(KMR.strings.reader_settings_append_next_chapter), preferences.appendNextChapter())
+    }
     CheckboxItem(stringResource(MR.strings.pref_read_with_volume_keys), preferences.readWithVolumeKeys())
     val volumeKeys by preferences.readWithVolumeKeys().collectAsState()
     if (volumeKeys) {
@@ -145,11 +170,6 @@ private fun GeneralPage(preferences: ReaderPreferences) {
             preferences.readWithVolumeKeysInverted(),
         )
     }
-    CheckboxItem(stringResource(KMR.strings.reader_settings_show_progress), preferences.showProgress())
-    CheckboxItem(stringResource(KMR.strings.reader_settings_show_time_battery), preferences.showStatusLine())
-    CheckboxItem(stringResource(MR.strings.pref_fullscreen), preferences.fullscreen())
-    CheckboxItem(stringResource(MR.strings.pref_keep_screen_on), preferences.keepScreenOn())
-
     val autoScrollSpeed by preferences.autoScrollSpeed().collectAsState()
     SliderItem(
         value = autoScrollSpeed,
@@ -158,11 +178,44 @@ private fun GeneralPage(preferences: ReaderPreferences) {
         onChange = { preferences.autoScrollSpeed().set(it) },
         steps = ReaderPreferences.MAX_AUTO_SCROLL_SPEED - 2,
     )
+}
 
-    HeadingItem(KMR.strings.reader_settings_tts)
+/** Reading aloud: speed, pitch, the voice, and whether it carries on into the next chapter. */
+@Composable
+private fun SpeechPage(preferences: ReaderPreferences, voices: () -> List<Voice>) {
     FloatSlider(KMR.strings.reader_settings_tts_rate, preferences.speechRate(), 0.5f, 3f, step = 0.1f)
     FloatSlider(KMR.strings.reader_settings_tts_pitch, preferences.speechPitch(), 0.5f, 2f, step = 0.1f)
+    CheckboxItem(stringResource(KMR.strings.reader_settings_tts_continue), preferences.speechContinue())
+
+    // The engine lists its voices only once it has started, which takes a moment the first time.
+    val available by produceState(emptyList<Voice>()) {
+        repeat(VOICE_POLLS) {
+            value = voices()
+            if (value.isNotEmpty()) return@produceState
+            delay(VOICE_POLL_INTERVAL)
+        }
+    }
+    val selected by preferences.speechVoice().collectAsState()
+    if (available.isNotEmpty()) {
+        SettingsChipRow(KMR.strings.reader_settings_tts_voice) {
+            FilterChip(
+                selected = selected.isEmpty(),
+                onClick = { preferences.speechVoice().set("") },
+                label = { Text(stringResource(MR.strings.label_default)) },
+            )
+            available.forEach { voice ->
+                FilterChip(
+                    selected = selected == voice.name,
+                    onClick = { preferences.speechVoice().set(voice.name) },
+                    label = { Text("${voice.locale.displayName} · ${voice.name.substringAfterLast('#')}") },
+                )
+            }
+        }
+    }
 }
+
+private const val VOICE_POLLS = 20
+private const val VOICE_POLL_INTERVAL = 250L
 
 /**
  * The system fonts and every added font file, with a chip to add another. The selected added font can be removed
@@ -197,7 +250,7 @@ private fun FontChips(preferences: ReaderPreferences) {
                     preferences.fontFamily().set(entry)
                     preferences.customFont().set("")
                 },
-                label = { Text(stringResource(entry.titleRes)) },
+                label = { Text(entry.title()) },
             )
         }
         files.forEach { file ->

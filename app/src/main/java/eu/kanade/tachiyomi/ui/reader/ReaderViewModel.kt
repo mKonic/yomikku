@@ -21,9 +21,12 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.chapter.ReaderChapterItem
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.text.ChapterDocument
+import eu.kanade.tachiyomi.ui.reader.text.ChapterSearch
 import eu.kanade.tachiyomi.ui.reader.text.ChapterTextLoader
 import eu.kanade.tachiyomi.ui.reader.text.ReaderNavigation
 import eu.kanade.tachiyomi.ui.reader.text.ReaderSpeech
+import eu.kanade.tachiyomi.ui.reader.text.TextReplacement
+import eu.kanade.tachiyomi.ui.reader.text.TextReplacements
 import eu.kanade.tachiyomi.util.chapter.filterDownloaded
 import eu.kanade.tachiyomi.util.chapter.removeDuplicates
 import eu.kanade.tachiyomi.util.system.toast
@@ -41,6 +44,7 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withNonCancellableContext
+import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
@@ -171,30 +175,47 @@ class ReaderViewModel @JvmOverloads constructor(
     // region Chapter loading
 
     /**
-     * Opens [chapter] at [startFraction] of its text, replacing whatever is open.
+     * Opens [chapter] at [startFraction] of its text, replacing whatever is open. [loaded] is its text when already
+     * parsed, and [previousLoaded] and [nextLoaded] its neighbours' when kept from the chapter open before.
+     *
+     * [seamless] is for scrolling from one chapter into the next: the reader already shows the text where it is,
+     * so it is not told to move.
      */
-    private fun openChapter(chapter: Chapter, startFraction: Float, loaded: ChapterDocument? = null) {
+    private fun openChapter(
+        chapter: Chapter,
+        startFraction: Float,
+        loaded: ChapterDocument? = null,
+        previousLoaded: ChapterDocument? = null,
+        nextLoaded: ChapterDocument? = null,
+        seamless: Boolean = false,
+        refresh: Boolean = false,
+    ) {
         loadJob?.cancel()
+        previousLoadJob?.cancel()
         chapterId = chapter.id
-        // The next chapter's text is dropped below, so it has to be fetched again even if it was before.
-        preloadedChapterId = null
-        speech?.stop()
         val index = chapterList.indexOfFirst { it.id == chapter.id }
+        val previousChapter = chapterList.getOrNull(index - 1).takeIf { index >= 0 }
+        val nextChapter = chapterList.getOrNull(index + 1).takeIf { index >= 0 }
+        // A next chapter not handed over has to be fetched again, even if it was before.
+        preloadedChapterId = nextChapter?.id?.takeIf { nextLoaded != null }
+        speech?.stop()
         mutableState.update {
             it.copy(
                 chapter = chapter,
                 document = loaded,
-                nextDocument = null,
+                previousDocument = previousLoaded?.takeIf { previousChapter != null },
+                nextDocument = nextLoaded?.takeIf { nextChapter != null },
                 loadError = null,
                 isLoading = loaded == null,
                 bookmarked = chapter.bookmark,
-                previousChapter = chapterList.getOrNull(index - 1),
-                nextChapter = chapterList.getOrNull(index + 1).takeIf { index >= 0 },
+                previousChapter = previousChapter,
+                nextChapter = nextChapter,
                 progress = startFraction,
                 speakingBlock = -1,
                 speakingOffset = -1,
+                search = it.search?.let { search -> loaded?.let { doc -> ChapterSearch.find(doc, search.query) } },
                 // A new token makes the content jump to startFraction even when it equals the old value.
-                restoreToken = it.restoreToken + 1,
+                restoreToken = if (seamless) it.restoreToken else it.restoreToken + 1,
                 restoreFraction = startFraction,
             )
         }
@@ -203,8 +224,14 @@ class ReaderViewModel @JvmOverloads constructor(
             val manga = manga ?: return@launchIO
             val source = source ?: return@launchIO
             try {
-                val document = loaded ?: textLoader.load(manga, chapter, source)
-                mutableState.update { it.copy(document = document, isLoading = false) }
+                val document = loaded ?: textLoader.load(manga, chapter, source, refresh)
+                mutableState.update {
+                    it.copy(
+                        document = document,
+                        isLoading = false,
+                        search = it.search?.let { search -> ChapterSearch.find(document, search.query) },
+                    )
+                }
                 // Reading aloud carries on into whichever chapter opens.
                 if (state.value.speaking) speakFrom(document, startFraction)
                 recordChapterOpened(chapter)
@@ -234,6 +261,12 @@ class ReaderViewModel @JvmOverloads constructor(
         openChapter(chapter, state.value.progress)
     }
 
+    /** Fetches the open chapter from the source again, past the cache, keeping the place in it. */
+    fun refresh() {
+        val chapter = state.value.chapter ?: return
+        openChapter(chapter, state.value.progress, refresh = true)
+    }
+
     fun loadNextChapter() {
         val next = state.value.nextChapter ?: return
         viewModelScope.launch {
@@ -250,10 +283,53 @@ class ReaderViewModel @JvmOverloads constructor(
         val current = state.value.chapter ?: return
         val next = state.value.nextChapter ?: return
         val nextDocument = state.value.nextDocument ?: return
+        val document = state.value.document
         viewModelScope.launch {
             if (!incognitoMode) saveProgress(current, 1f, reachedEnd = true)
             updateHistory()
-            openChapter(next, startFraction = fraction.coerceAtLeast(Float.MIN_VALUE), loaded = nextDocument)
+            openChapter(
+                next,
+                startFraction = fraction.coerceAtLeast(Float.MIN_VALUE),
+                loaded = nextDocument,
+                previousLoaded = document,
+                seamless = true,
+            )
+        }
+    }
+
+    /**
+     * Scroll mode read back up from the start of this chapter into the previous one, shown above it: that becomes
+     * the open chapter at [fraction] of its text, with this one kept below it.
+     */
+    fun continueToPreviousChapter(fraction: Float) {
+        val previous = state.value.previousChapter ?: return
+        val previousDocument = state.value.previousDocument ?: return
+        val document = state.value.document
+        viewModelScope.launch {
+            updateHistory()
+            openChapter(previous, startFraction = fraction, loaded = previousDocument, nextLoaded = document, seamless = true)
+        }
+    }
+
+    private var previousLoadJob: Job? = null
+
+    /** The reader is at the top of the chapter: the previous chapter's text is fetched to show above it. */
+    fun loadPreviousDocument() {
+        if (!readerPreferences.appendNextChapter().get()) return
+        val previous = state.value.previousChapter ?: return
+        if (state.value.previousDocument != null || previousLoadJob?.isActive == true) return
+        val manga = manga ?: return
+        val source = source ?: return
+        previousLoadJob = viewModelScope.launchIO {
+            try {
+                val document = textLoader.load(manga, previous, source)
+                mutableState.update {
+                    if (it.previousChapter?.id == previous.id) it.copy(previousDocument = document) else it
+                }
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                logcat(LogPriority.WARN, e) { "Failed to load the previous chapter ${previous.url}" }
+            }
         }
     }
 
@@ -276,6 +352,48 @@ class ReaderViewModel @JvmOverloads constructor(
     private fun Chapter.startFraction(): Float {
         return if (read) 0f else (lastPageRead.toFloat() / PROGRESS_SCALE).coerceIn(0f, 1f)
     }
+
+    /**
+     * A text replacement made from a selection in the reader: [find] is removed, or replaced with [replace], in
+     * every chapter. The open chapter is parsed again at the same place.
+     */
+    fun addTextReplacement(find: String, replace: String = "") {
+        if (find.isBlank()) return
+        val preference = readerPreferences.textReplacements()
+        val rules = TextReplacements.decode(preference.get())
+        preference.set(TextReplacements.encode(rules + TextReplacement(find = find, replace = replace)))
+        val chapter = state.value.chapter ?: return
+        val document = state.value.document ?: return
+        viewModelScope.launchIO {
+            val manga = manga ?: return@launchIO
+            val source = source ?: return@launchIO
+            val progress = state.value.progress
+            val reparsed = runCatching { textLoader.load(manga, chapter, source) }.getOrNull() ?: return@launchIO
+            if (state.value.document !== document) return@launchIO
+            withUIContext { openChapter(chapter, progress, loaded = reparsed) }
+        }
+    }
+
+    // endregion
+
+    // region Search
+
+    /** Searches the open chapter for [query], as LNReader's reader search does; the first match is shown. */
+    fun search(query: String) {
+        val document = state.value.document
+        val search = document?.let { ChapterSearch.find(it, query) } ?: ChapterSearch(query, emptyList(), 0)
+        mutableState.update { it.copy(search = search, searchToken = it.searchToken + 1) }
+    }
+
+    fun searchStep(forward: Boolean) {
+        val search = state.value.search ?: return
+        if (search.matches.isEmpty()) return
+        val size = search.matches.size
+        val index = (search.index + if (forward) 1 else -1 + size) % size
+        mutableState.update { it.copy(search = search.copy(index = index), searchToken = it.searchToken + 1) }
+    }
+
+    fun closeSearch() = mutableState.update { it.copy(search = null) }
 
     // endregion
 
@@ -492,7 +610,18 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     private fun speakFrom(document: ChapterDocument, fraction: Float) {
-        val engine = speech ?: ReaderSpeech(
+        speechEngine().speak(
+            document = document,
+            from = document.blockIndexAt((fraction * document.length).toInt()),
+            rate = readerPreferences.speechRate().get(),
+            pitch = readerPreferences.speechPitch().get(),
+            language = source?.lang?.takeIf { it.length in 2..3 || '-' in it },
+            voice = readerPreferences.speechVoice().get(),
+        )
+    }
+
+    private fun speechEngine(): ReaderSpeech {
+        return speech ?: ReaderSpeech(
             context = Injekt.get<Application>(),
             onBlock = { index ->
                 mutableState.update {
@@ -509,13 +638,6 @@ class ReaderViewModel @JvmOverloads constructor(
             },
             onInterrupted = { viewModelScope.launch { stopSpeech() } },
         ).also { speech = it }
-        engine.speak(
-            document = document,
-            from = document.blockIndexAt((fraction * document.length).toInt()),
-            rate = readerPreferences.speechRate().get(),
-            pitch = readerPreferences.speechPitch().get(),
-            language = source?.lang?.takeIf { it.length in 2..3 || '-' in it },
-        )
     }
 
     /** The chapter has been read to its end: the next one opens and is read on, or reading stops at the last. */
@@ -523,14 +645,17 @@ class ReaderViewModel @JvmOverloads constructor(
         if (!state.value.speaking) return
         val current = state.value.chapter ?: return
         val next = state.value.nextChapter
-        if (next == null) {
+        if (next == null || !readerPreferences.speechContinue().get()) {
             stopSpeech()
             return
         }
         if (!incognitoMode) saveProgress(current, 1f, reachedEnd = true)
         updateHistory()
-        openChapter(next, startFraction = 0f, loaded = state.value.nextDocument)
+        openChapter(next, startFraction = 0f, loaded = state.value.nextDocument, previousLoaded = state.value.document)
     }
+
+    /** The voices reading aloud can use, for the settings; starts the engine the first time. */
+    fun speechVoices(): List<android.speech.tts.Voice> = speechEngine().voices()
 
     override fun onCleared() {
         speech?.shutdown()
@@ -610,6 +735,9 @@ class ReaderViewModel @JvmOverloads constructor(
 
     fun getSource() = source as? HttpSource
 
+    /** The novel's source language tag, which the text's hyphenation follows. */
+    val sourceLanguage: String? get() = source?.lang
+
     fun getChapterUrl(): String? {
         val chapter = state.value.chapter ?: return null
         return try {
@@ -629,6 +757,11 @@ class ReaderViewModel @JvmOverloads constructor(
         val document: ChapterDocument? = null,
         /** The next chapter, parsed ahead so scroll mode can show it below this one. */
         val nextDocument: ChapterDocument? = null,
+        /** The previous chapter, kept or fetched so scroll mode can show it above this one. */
+        val previousDocument: ChapterDocument? = null,
+        /** The in-chapter search while it is open; [searchToken] changes when the reader should show its match. */
+        val search: ChapterSearch? = null,
+        val searchToken: Int = 0,
         val isLoading: Boolean = true,
         val loadError: Throwable? = null,
         val initError: Throwable? = null,

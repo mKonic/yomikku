@@ -23,12 +23,15 @@ class ChapterTextLoader(
     private val readerPreferences: ReaderPreferences = Injekt.get(),
 ) {
 
-    suspend fun load(manga: Manga, chapter: Chapter, source: Source): ChapterDocument = withIOContext {
-        val html = loadHtml(manga, chapter, source)
-        val baseUrl = (source as? HttpSource)?.baseUrl.orEmpty()
-        val replace = TextReplacements.compile(TextReplacements.decode(readerPreferences.textReplacements().get()))
-        ChapterParser.parse(html, baseUrl, replace).withoutTitle(chapter.name)
-    }
+    /** [refresh] skips the cache and fetches the chapter from the source again; downloads are still read. */
+    suspend fun load(manga: Manga, chapter: Chapter, source: Source, refresh: Boolean = false): ChapterDocument =
+        withIOContext {
+            if (refresh) chapterCache.removeChapterText(chapter)
+            val html = loadHtml(manga, chapter, source)
+            val baseUrl = (source as? HttpSource)?.baseUrl.orEmpty()
+            val replace = TextReplacements.compile(TextReplacements.decode(readerPreferences.textReplacements().get()))
+            ChapterParser.parse(html, baseUrl, replace).withoutTitle(chapter.name)
+        }
 
     /**
      * Fetches the chapter into the cache without parsing it, so the next chapter opens without a wait.

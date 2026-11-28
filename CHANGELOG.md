@@ -10,6 +10,28 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## [Unreleased]
+### Added
+- Reader: text selection in both reading modes, with Remove text and Replace text in the selection menu, which add a
+  text replacement for every chapter (as LNReader does).
+- Reader: scrolling up from the start of a chapter carries on into the previous one, as scrolling down already did
+  into the next; after reading into the next chapter, the one before stays above it.
+- Reader: search in the chapter, Refresh chapter (fetches it again past the cache), Open in browser and Share, a
+  Scroll to top button, and previous/next chapter in the bottom bar in both modes.
+- Reader settings from LNReader: bionic reading, centre and right alignment, LNReader's fonts (Lora, Nunito, Noto
+  Sans, Open Sans, Arbutus Slab, Domine, Lato, PT Serif, OpenDyslexic) and colour presets, swipe between chapters,
+  a horizontal seekbar option, page turns without animation, a voice choice and whether reading aloud continues into
+  the next chapter.
+- Images open full screen, with pinch and double-tap zoom.
+
+### Changed
+- Reader taps follow LNReader: in scroll mode a tap opens the menus unless Tap to scroll is on (off by default), which
+  scrolls three quarters of a screen, as do the volume keys; in paged mode the side thirds always turn pages. A tap
+  that stops a fling, dismisses a selection or opens a link no longer also opens the menus.
+- Turning back past the first page in paged mode opens the previous chapter at its last page.
+- Paged mode shows the page number and page count instead of a percentage.
+- Text is left-aligned by default, as in LNReader; hyphenation follows the novel's language rather than the phone's.
+
 ## [v1.8.0] - 2026-11-28
 ### Added
 - Custom smart-update intervals, and the library filter for them, in release builds.

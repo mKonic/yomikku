@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -20,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.presentation.reader.ChapterListDialog
+import eu.kanade.presentation.reader.ReaderActions
 import eu.kanade.presentation.reader.ReaderScreen
 import eu.kanade.presentation.reader.ReaderSettingsSheet
 import eu.kanade.presentation.theme.TachiyomiTheme
@@ -32,6 +34,7 @@ import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.text.ReaderNavigation
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
+import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.combine
@@ -42,9 +45,12 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.injectLazy
 
@@ -103,25 +109,45 @@ class ReaderActivity : BaseActivity() {
                     state = state,
                     preferences = readerPreferences,
                     navigation = viewModel.navigation,
-                    onNavigateUp = ::finish,
-                    onProgress = viewModel::onProgress,
-                    onToggleMenus = viewModel::toggleMenus,
-                    onPreviousChapter = { viewModel.loadPreviousChapter() },
-                    onNextChapter = viewModel::loadNextChapter,
-                    onContinueToNextChapter = viewModel::continueToNextChapter,
-                    onSeek = viewModel::seek,
-                    onRetry = viewModel::retry,
-                    onToggleBookmark = viewModel::toggleChapterBookmark,
-                    onOpenInWebView = ::openChapterInWebView.takeIf { viewModel.getSource() != null },
-                    onOpenChapterList = viewModel::openChapterList,
-                    onOpenSettings = viewModel::openSettings,
-                    onToggleSpeech = viewModel::toggleSpeech,
-                    onToggleAutoScroll = viewModel::toggleAutoScroll,
-                    onAutoScrollEnd = viewModel::stopAutoScroll,
+                    language = viewModel.sourceLanguage,
+                    actions = remember {
+                        ReaderActions(
+                            onNavigateUp = ::finish,
+                            onProgress = viewModel::onProgress,
+                            onToggleMenus = viewModel::toggleMenus,
+                            onPreviousChapter = { viewModel.loadPreviousChapter() },
+                            onPreviousChapterAtEnd = { viewModel.loadPreviousChapter(atEnd = true) },
+                            onNextChapter = viewModel::loadNextChapter,
+                            onContinueToNextChapter = viewModel::continueToNextChapter,
+                            onContinueToPreviousChapter = viewModel::continueToPreviousChapter,
+                            onNearChapterStart = viewModel::loadPreviousDocument,
+                            onSeek = viewModel::seek,
+                            onScrollToTop = { viewModel.navigate(ReaderNavigation.TOP) },
+                            onRetry = viewModel::retry,
+                            onRefresh = viewModel::refresh,
+                            onToggleBookmark = viewModel::toggleChapterBookmark,
+                            onOpenInWebView = ::openChapterInWebView.takeIf { viewModel.getSource() != null },
+                            onOpenInBrowser = ::openChapterInBrowser.takeIf { viewModel.getSource() != null },
+                            onShare = ::shareChapter.takeIf { viewModel.getSource() != null },
+                            onOpenChapterList = viewModel::openChapterList,
+                            onOpenSettings = viewModel::openSettings,
+                            onToggleSpeech = viewModel::toggleSpeech,
+                            onToggleAutoScroll = viewModel::toggleAutoScroll,
+                            onAutoScrollEnd = viewModel::stopAutoScroll,
+                            onSearch = viewModel::search,
+                            onSearchStep = viewModel::searchStep,
+                            onCloseSearch = viewModel::closeSearch,
+                            onAddReplacement = { find, replace ->
+                                viewModel.addTextReplacement(find, replace)
+                                if (replace.isEmpty()) toast(KMR.strings.reader_select_removed)
+                            },
+                        )
+                    },
                 )
                 when (state.dialog) {
                     ReaderViewModel.Dialog.Settings -> ReaderSettingsSheet(
                         preferences = readerPreferences,
+                        voices = viewModel::speechVoices,
                         novelReadingMode = state.manga?.let { ReaderPreferences.ReadingMode.fromFlags(it.viewerFlags) },
                         onNovelReadingModeChange = viewModel::setReadingMode,
                         onDismissRequest = viewModel::closeDialog,
@@ -277,6 +303,20 @@ class ReaderActivity : BaseActivity() {
         val source = viewModel.getSource() ?: return
         val url = viewModel.getChapterUrl() ?: return
         startActivity(WebViewActivity.newIntent(this, url, source.id, manga.title))
+    }
+
+    private fun openChapterInBrowser() {
+        val url = viewModel.getChapterUrl() ?: return
+        openInBrowser(url, forceDefaultBrowser = false)
+    }
+
+    private fun shareChapter() {
+        val url = viewModel.getChapterUrl() ?: return
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, url)
+        }
+        startActivity(Intent.createChooser(intent, stringResource(MR.strings.action_share)))
     }
 
     private fun updateDiscordRPC(exitingReader: Boolean) {

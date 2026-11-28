@@ -100,9 +100,9 @@ class ReaderSpeech(
 
     /**
      * Reads [document] from block [from] to its end, replacing whatever was being read. [language] is the source's
-     * language tag, used when the engine has a voice for it.
+     * language tag, used when the engine has a voice for it; [voice] names a voice to use instead.
      */
-    fun speak(document: ChapterDocument, from: Int, rate: Float, pitch: Float, language: String?) {
+    fun speak(document: ChapterDocument, from: Int, rate: Float, pitch: Float, language: String?, voice: String = "") {
         val run = run@{
             val current = ++generation
             engine.stop()
@@ -115,6 +115,9 @@ class ReaderSpeech(
             language?.let { Locale.forLanguageTag(it) }
                 ?.takeIf { engine.isLanguageAvailable(it) >= TextToSpeech.LANG_AVAILABLE }
                 ?.let { engine.setLanguage(it) }
+            if (voice.isNotEmpty()) {
+                runCatching { engine.voices?.firstOrNull { it.name == voice } }.getOrNull()?.let { engine.voice = it }
+            }
 
             val utterances = document.blocks.withIndex()
                 .drop(from.coerceAtLeast(0))
@@ -141,6 +144,11 @@ class ReaderSpeech(
         }
         if (ready) run() else pending = run
     }
+
+    /** The engine's installed voices, by language then name; empty until the engine is ready. */
+    fun voices(): List<android.speech.tts.Voice> = runCatching { engine.voices.orEmpty() }.getOrDefault(emptySet())
+        .filter { !it.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features }
+        .sortedWith(compareBy({ it.locale.displayName }, { it.name }))
 
     fun stop() {
         generation++

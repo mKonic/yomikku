@@ -12,6 +12,7 @@ import eu.kanade.presentation.more.settings.screen.reader.TextReplacementsScreen
 import eu.kanade.presentation.reader.ReaderCustomColorRows
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.text.ReaderFonts
+import eu.kanade.tachiyomi.ui.reader.text.title
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableMap
 import tachiyomi.i18n.MR
@@ -73,7 +74,7 @@ object SettingsReaderScreen : SearchableSettings {
                 Preference.PreferenceItem.BasicListPreference(
                     value = customFont.ifEmpty { font.name },
                     entries = (
-                        ReaderPreferences.ReaderFont.entries.associate { it.name to stringResource(it.titleRes) } +
+                        ReaderPreferences.ReaderFont.entries.associate { it.name to it.title() } +
                             fontFiles.associate { it.name to ReaderFonts.title(it) }
                         ).toImmutableMap(),
                     title = stringResource(KMR.strings.reader_settings_font),
@@ -98,8 +99,17 @@ object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(KMR.strings.reader_settings_align),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.bionicReading(),
+                    title = stringResource(KMR.strings.reader_settings_bionic),
+                    subtitle = stringResource(KMR.strings.reader_settings_bionic_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.showImages(),
                     title = stringResource(KMR.strings.reader_settings_show_images),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.textSelection(),
+                    title = stringResource(KMR.strings.reader_settings_text_selection),
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(KMR.strings.reader_text_replacements),
@@ -135,6 +145,10 @@ object SettingsReaderScreen : SearchableSettings {
                     preference = readerPreferences.showStatusLine(),
                     title = stringResource(KMR.strings.reader_settings_show_time_battery),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.verticalSeekbar(),
+                    title = stringResource(KMR.strings.reader_settings_vertical_seekbar),
+                ),
             ),
         )
     }
@@ -159,8 +173,18 @@ object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_skip_dupe_chapters),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.tapToTurnPages(),
-                    title = stringResource(KMR.strings.reader_settings_tap_to_turn),
+                    preference = readerPreferences.tapToScroll(),
+                    title = stringResource(KMR.strings.reader_settings_tap_to_scroll),
+                    subtitle = stringResource(KMR.strings.reader_settings_tap_to_scroll_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.swipeBetweenChapters(),
+                    title = stringResource(KMR.strings.reader_settings_swipe_chapters),
+                    subtitle = stringResource(KMR.strings.reader_settings_swipe_chapters_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.pageTurnAnimation(),
+                    title = stringResource(KMR.strings.reader_settings_page_animation),
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     value = autoScrollSpeed,

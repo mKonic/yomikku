@@ -126,6 +126,15 @@ class ChapterCache(
         }
     }
 
+    /** Drops [chapter]'s cached text, so the next read fetches it again. */
+    fun removeChapterText(chapter: Chapter) {
+        try {
+            diskCache.remove(DiskUtil.hashKeyForDisk(getKey(chapter)))
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Failed to remove chapter text from cache" }
+        }
+    }
+
     fun clear(): Int {
         var deletedFiles = 0
         cacheDir.listFiles()?.forEach {
