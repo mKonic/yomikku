@@ -19651,7 +19651,6 @@ Leu/kanade/tachiyomi/network/AndroidCookieJar;
 SPLeu/kanade/tachiyomi/network/AndroidCookieJar;-><init>()V
 SPLeu/kanade/tachiyomi/network/AndroidCookieJar;->get(Lokhttp3/HttpUrl;)Ljava/util/List;
 SPLeu/kanade/tachiyomi/network/AndroidCookieJar;->loadForRequest(Lokhttp3/HttpUrl;)Ljava/util/List;
-Leu/kanade/tachiyomi/network/JavaScriptEngine;
 Leu/kanade/tachiyomi/network/NetworkHelper;
 SPLeu/kanade/tachiyomi/network/NetworkHelper;-><clinit>()V
 SPLeu/kanade/tachiyomi/network/NetworkHelper;-><init>(Landroid/content/Context;Leu/kanade/tachiyomi/network/NetworkPreferences;)V
