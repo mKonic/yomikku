@@ -4,15 +4,13 @@ import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 import eu.kanade.tachiyomi.data.backup.models.backupChapterMapper
 import eu.kanade.tachiyomi.data.backup.models.backupTrackMapper
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
 import tachiyomi.data.DatabaseHandler
 import tachiyomi.data.MemoColumnAdapter
-import tachiyomi.domain.category.interactor.GetCategories
-import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.manga.interactor.GetCustomMangaInfo
 import tachiyomi.domain.manga.model.CustomMangaInfo
 import tachiyomi.domain.manga.model.Manga
@@ -22,8 +20,6 @@ import uy.kohesive.injekt.api.get
 
 class MangaBackupCreator(
     private val handler: DatabaseHandler = Injekt.get(),
-    private val getCategories: GetCategories = Injekt.get(),
-    private val getHistory: GetHistory = Injekt.get(),
     // SY -->
     private val sourceManager: SourceManager = Injekt.get(),
     private val getCustomMangaInfo: GetCustomMangaInfo = Injekt.get(),
@@ -31,18 +27,70 @@ class MangaBackupCreator(
 ) {
 
     suspend operator fun invoke(mangas: List<Manga>, options: BackupOptions): List<BackupManga> {
-        return mangas.map {
-            backupManga(it, options)
+        return mangas.chunked(CHUNK_SIZE).flatMap { chunk ->
+            val related = loadRelated(chunk, options)
+            chunk.map { backupManga(it, options, related) }
         }
     }
 
     // KMK --> an entry at a time, for a backup written as it is built (mihonapp/mihon#3850)
-    fun asFlow(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> {
-        return mangas.asFlow().map { backupManga(it, options) }
+    fun asFlow(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> = flow {
+        for (chunk in mangas.chunked(CHUNK_SIZE)) {
+            val related = loadRelated(chunk, options)
+            chunk.forEach { emit(backupManga(it, options, related)) }
+        }
     }
     // KMK <--
 
-    private suspend fun backupManga(manga: Manga, options: BackupOptions): BackupManga {
+    /**
+     * What a chunk of entries carries besides their own rows, a few queries for the whole chunk: one query per entry
+     * and kind made a large library's backup take minutes.
+     */
+    private suspend fun loadRelated(mangas: List<Manga>, options: BackupOptions): Related {
+        val ids = mangas.map { it.id }
+        return Related(
+            excludedScanlators = handler.awaitList {
+                excluded_scanlatorsQueries.getExcludedScanlatorsByMangaIds(ids)
+            }.groupBy({ it.manga_id }, { it.scanlator }),
+            chapters = if (options.chapters) {
+                handler.awaitList { ehQueries.getChaptersByMangaIds(ids) }.groupBy({ it.manga_id }) {
+                    backupChapterMapper(
+                        it._id, it.manga_id, it.url, it.name, it.scanlator, it.read, it.bookmark, it.last_page_read,
+                        it.chapter_number, it.source_order, it.date_fetch, it.date_upload, it.last_modified_at,
+                        it.version, it.is_syncing, it.memo,
+                    )
+                }
+            } else {
+                emptyMap()
+            },
+            categories = if (options.categories) {
+                handler.awaitList { categoriesQueries.getCategoryOrdersByMangaIds(ids) }
+                    .groupBy({ it.manga_id }, { it.order })
+            } else {
+                emptyMap()
+            },
+            tracks = if (options.tracking) {
+                handler.awaitList { manga_syncQueries.getTracksByMangaIds(ids) }.groupBy({ it.manga_id }) {
+                    backupTrackMapper(
+                        it._id, it.manga_id, it.sync_id, it.remote_id, it.library_id, it.title, it.last_chapter_read,
+                        it.total_chapters, it.status, it.score, it.remote_url, it.start_date, it.finish_date,
+                        it.private_,
+                    )
+                }
+            } else {
+                emptyMap()
+            },
+            history = if (options.history) {
+                handler.awaitList { historyQueries.getHistoryWithUrlByMangaIds(ids) }.groupBy({ it.manga_id }) {
+                    BackupHistory(it.url, it.last_read?.time ?: 0L, it.time_read)
+                }
+            } else {
+                emptyMap()
+            },
+        )
+    }
+
+    private fun backupManga(manga: Manga, options: BackupOptions, related: Related): BackupManga {
         // Entry for this manga
         val mangaObject = manga.toBackupManga(
             // SY -->
@@ -54,56 +102,26 @@ class MangaBackupCreator(
             // SY <--
         )
 
-        mangaObject.excludedScanlators = handler.awaitList {
-            excluded_scanlatorsQueries.getExcludedScanlatorsByMangaId(manga.id)
-        }
-
-        if (options.chapters) {
-            // Backup all the chapters
-            handler.awaitList {
-                chaptersQueries.getChaptersByMangaId(
-                    mangaId = manga.id,
-                    applyFilter = 0, // false
-                    // KMK -->
-                    Manga.CHAPTER_SHOW_NOT_BOOKMARKED,
-                    Manga.CHAPTER_SHOW_BOOKMARKED,
-                    // KMK <--
-                    mapper = backupChapterMapper,
-                )
-            }
-                .takeUnless(List<BackupChapter>::isEmpty)
-                ?.let { mangaObject.chapters = it }
-        }
-
-        if (options.categories) {
-            // Backup categories for this manga
-            val categoriesForManga = getCategories.await(manga.id)
-            if (categoriesForManga.isNotEmpty()) {
-                mangaObject.categories = categoriesForManga.map { it.order }
-            }
-        }
-
-        if (options.tracking) {
-            val tracks = handler.awaitList { manga_syncQueries.getTracksByMangaId(manga.id, backupTrackMapper) }
-            if (tracks.isNotEmpty()) {
-                mangaObject.tracking = tracks
-            }
-        }
-
-        if (options.history) {
-            val historyByMangaId = getHistory.await(manga.id)
-            if (historyByMangaId.isNotEmpty()) {
-                val history = historyByMangaId.map { history ->
-                    val chapter = handler.awaitOne { chaptersQueries.getChapterById(history.chapterId) }
-                    BackupHistory(chapter.url, history.readAt?.time ?: 0L, history.readDuration)
-                }
-                if (history.isNotEmpty()) {
-                    mangaObject.history = history
-                }
-            }
-        }
+        mangaObject.excludedScanlators = related.excludedScanlators[manga.id].orEmpty()
+        related.chapters[manga.id]?.let { mangaObject.chapters = it }
+        related.categories[manga.id]?.let { mangaObject.categories = it }
+        related.tracks[manga.id]?.let { mangaObject.tracking = it }
+        related.history[manga.id]?.let { mangaObject.history = it }
 
         return mangaObject
+    }
+
+    private class Related(
+        val excludedScanlators: Map<Long, List<String>>,
+        val chapters: Map<Long, List<BackupChapter>>,
+        val categories: Map<Long, List<Long>>,
+        val tracks: Map<Long, List<BackupTracking>>,
+        val history: Map<Long, List<BackupHistory>>,
+    )
+
+    private companion object {
+        /** Entries per batch of queries, its ids bound as parameters: well under SQLite's oldest limit of 999. */
+        const val CHUNK_SIZE = 500
     }
 }
 

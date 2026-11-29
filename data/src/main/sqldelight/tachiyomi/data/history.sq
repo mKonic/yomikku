@@ -78,3 +78,11 @@ WHERE chapter_id = :chapterId;
 getReadDuration:
 SELECT coalesce(sum(time_read), 0)
 FROM history;
+
+-- For backups: every entry's history with its chapter's URL in one query.
+getHistoryWithUrlByMangaIds:
+SELECT C.manga_id, C.url, H.last_read, H.time_read
+FROM history H
+JOIN chapters C
+ON H.chapter_id = C._id
+WHERE C.manga_id IN :mangaIds;

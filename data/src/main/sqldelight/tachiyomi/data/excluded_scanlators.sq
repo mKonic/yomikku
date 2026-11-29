@@ -20,3 +20,9 @@ getExcludedScanlatorsByMangaId:
 SELECT scanlator
 FROM excluded_scanlators
 WHERE manga_id = :mangaId;
+
+-- For backups: every entry's excluded scanlators in one query.
+getExcludedScanlatorsByMangaIds:
+SELECT manga_id, scanlator
+FROM excluded_scanlators
+WHERE manga_id IN :mangaIds;

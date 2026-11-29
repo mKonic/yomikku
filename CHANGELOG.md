@@ -11,6 +11,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Improved
+- Backups are created several times faster for large libraries: the chapters, categories, tracking and history
+  of 500 entries at a time come from one query each, instead of a query per entry and kind.
+
 ### Fixed
 - The splash screen and the large notification icon now match each build's launcher icon (blue ring for release,
   yellow for debug, purple for preview); notifications showed Komikku's old logo, and the release build's

@@ -80,3 +80,12 @@ flags = coalesce(?, flags);
 
 selectLastInsertedRowId:
 SELECT last_insert_rowid();
+
+-- For backups: every entry's categories in one query, in the order a single entry's would come.
+getCategoryOrdersByMangaIds:
+SELECT MC.manga_id, C.sort AS `order`
+FROM categories C
+JOIN mangas_categories MC
+ON C._id = MC.category_id
+WHERE MC.manga_id IN :mangaIds
+ORDER BY C.sort;
