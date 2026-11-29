@@ -29,6 +29,8 @@ object BackupScenario : StressScenario {
         try {
             val createMs = measureTimeMillis { BackupCreator(app, isAutoBackup = false).backup(uri, BackupOptions()) }
             context.step("created", mapOf("bytes" to file.length(), "ms" to createMs) + StressProbes.memory())
+            // The last one stays, to compare what two builds write from the same library.
+            withIOContext { file.copyTo(File(app.cacheDir, "stress-backup-last.tachibk"), overwrite = true) }
 
             val validateMs = measureTimeMillis { BackupFileValidator(app).validate(uri) }
             context.step("validated", mapOf("ms" to validateMs))
