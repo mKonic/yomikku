@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.supervisorScope
@@ -453,7 +454,15 @@ class LocalSource(
         // first like every other source.
         val chapters = files.flatMap { file ->
             when (val format = Format.valueOf(file)) {
-                is Format.Epub -> epubChapters(manga, format.file)
+                // One unreadable book shouldn't hide the novel's other files.
+                is Format.Epub -> try {
+                    epubChapters(manga, format.file)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Couldn't read ${format.file.name}" }
+                    emptyList()
+                }
                 is Format.Text, is Format.Html -> listOf(
                     SChapter.create().apply {
                         url = "${manga.url}/${file.name}"
