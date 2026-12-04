@@ -125,7 +125,8 @@ class GetApplicationRelease(
         return if (isPreview) {
             // Preview builds: based on releases in "komikku-app/komikku-preview" repo
             // tagged as something like "r1234"
-            versionTag.replace("[^\\d.]".toRegex(), "").toInt() > commitCount
+            // A tag that is not a commit count is not a newer build; throwing would fail the whole check
+            versionTag.replace("[^\\d.]".toRegex(), "").toIntOrNull()?.let { it > commitCount } ?: false
         } else {
             // Release builds: tagged as semver, "v1.4.0" or "v1.5.0-rc.1".
             // KMK --> semver order, so a pre-release ranks below its release and a number can be any size
