@@ -11,11 +11,30 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Added
+- Extension stores show their own icon when their index names one.
+
 ### Improved
 - Backups are created several times faster for large libraries: the chapters, categories, tracking and history
   of 500 entries at a time come from one query each, instead of a query per entry and kind.
+- The default user agent and WebView client hints follow the installed WebView's Chrome version, so sites see the
+  same browser in both; third-party cookies are allowed in WebView, which some login flows need.
 
 ### Fixed
+- Opening a link, file or setting no installed app can handle showed a crash; it now says no app was found.
+- Lists that hold rows with the same title (extensions, history, upcoming, downloads, tracker search) could crash or
+  drop rows.
+- Saving a track after reading threw away changes the tracker had made to it.
+- Saving a cover with nothing to save said it was saved.
+- The extension language filter showed nothing when it failed to load; it now shows the error.
+- Up from a reader opened from a notification or shortcut closed the app instead of opening the novel.
+- Extensions whose sources implement Source directly moved their downloads on every launch and were missing from the
+  language filter and migration.
+- Local source: one unreadable EPUB hid every other file of the novel.
+- Rows of a source's home screen vanished when fast scrolling.
+- Refreshing the library under a category filter updated only the Default category.
+- Preview builds whose tag is not a build number failed the update check.
+- Sheets with a text field were covered by the keyboard.
 - The splash screen and the large notification icon now match each build's launcher icon (blue ring for release,
   yellow for debug, purple for preview); notifications showed Komikku's old logo, and the release build's
   notification accent was Komikku's red.
