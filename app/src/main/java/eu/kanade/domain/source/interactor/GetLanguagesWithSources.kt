@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.repository.SourceRepository
+import tachiyomi.source.local.isLocal
 import java.util.SortedMap
 
 class GetLanguagesWithSources(
@@ -17,9 +18,12 @@ class GetLanguagesWithSources(
         return combine(
             preferences.enabledLanguages().changes(),
             preferences.disabledSources().changes(),
-            repository.getOnlineSources(),
-        ) { enabledLanguage, disabledSource, onlineSources ->
-            val sortedSources = onlineSources.sortedWith(
+            repository.getSources(),
+        ) { enabledLanguage, disabledSource, sources ->
+            // Not only HttpSource: an extension can implement Source directly
+            val sortedSources = sources.filterNot {
+                it.isLocal() || it.isStub
+            }.sortedWith(
                 compareBy<Source> { it.id.toString() in disabledSource }
                     .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
             )

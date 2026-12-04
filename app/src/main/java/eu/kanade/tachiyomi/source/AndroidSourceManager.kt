@@ -137,8 +137,9 @@ class AndroidSourceManager(
     }
 
     override suspend fun getStubSources(): List<StubSource> {
-        val onlineSourceIds = getOnlineSources().map { it.id }
-        return stubSourcesMap.values.filterNot { it.id in onlineSourceIds }
+        // Every loaded source, not only HttpSource: an extension can implement Source directly
+        val loadedSourceIds = getAll().mapTo(HashSet()) { it.id }
+        return stubSourcesMap.values.filterNot { it.id in loadedSourceIds }
     }
 
     // SY -->

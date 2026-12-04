@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.download
 import android.content.Context
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.util.lang.Hash.md5
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import logcat.LogPriority
@@ -187,7 +188,7 @@ class DownloadProvider(
      */
     fun getSourceDirName(source: Source): String {
         return DiskUtil.buildValidFilename(
-            source.toString(),
+            source.displayName,
             disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames().get(),
         )
     }
