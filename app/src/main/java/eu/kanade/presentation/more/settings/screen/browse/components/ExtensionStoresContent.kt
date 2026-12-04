@@ -18,6 +18,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.R
 import kotlinx.collections.immutable.persistentListOf
@@ -107,16 +112,29 @@ private fun ExtensionStoresListItem(
             modifier = Modifier
                 .padding(start = MaterialTheme.padding.medium),
         ) {
-            val resId = repoResId(store.signingKey)
-            Image(
-                painter = painterResource(id = resId),
-                contentDescription = null,
-                alpha = if (isDisabled) 0.4f else 1f,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .align(Alignment.CenterVertically),
-            )
+            val iconModifier = Modifier
+                .size(48.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .align(Alignment.CenterVertically)
+            val alpha = if (isDisabled) 0.4f else 1f
+            // The store's own icon when its index names one, else ours for the signing key
+            var iconFailed by remember(store.iconUrl) { mutableStateOf(false) }
+            if (store.iconUrl != null && !iconFailed) {
+                AsyncImage(
+                    model = store.iconUrl,
+                    contentDescription = null,
+                    alpha = alpha,
+                    onError = { iconFailed = true },
+                    modifier = iconModifier,
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = repoResId(store.signingKey)),
+                    contentDescription = null,
+                    alpha = alpha,
+                    modifier = iconModifier,
+                )
+            }
             Column {
                 // KMK <--
                 Row(
