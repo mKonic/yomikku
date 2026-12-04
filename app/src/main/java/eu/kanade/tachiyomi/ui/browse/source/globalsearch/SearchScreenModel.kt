@@ -221,7 +221,9 @@ abstract class SearchScreenModel(
     private fun updateItem(source: Source, result: SearchItemResult) {
         // In the update: sources finish in parallel, and a result added to a stale map is lost.
         mutableState.update {
-            val items = it.items + (source to result)
+            // By id: a source object that is not the one keyed (a stub replaced by the loaded source) would add a row.
+            val key = it.items.keys.find { key -> key.id == source.id } ?: return@update it
+            val items = it.items + (key to result)
             it.copy(items = items.toSortedMap(sortComparator(items)).toPersistentMap())
         }
     }

@@ -80,6 +80,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import eu.kanade.tachiyomi.util.system.launchOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import exh.source.ExhPreferences
@@ -473,7 +474,7 @@ class MangaScreen(
                         },
                         onEditClick = {
                             when (it) {
-                                EditCoverAction.EDIT -> getContent.launch("image/*")
+                                EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
                                 EditCoverAction.DELETE -> sm.deleteCustomCover(context)
                             }
                         },
@@ -520,7 +521,7 @@ class MangaScreen(
                     // KMK <--
                     onDismissRequest = screenModel::dismissDialog,
                     onPositiveClick = screenModel::updateMangaInfo,
-                    onCoverClick = { getContent.launch("image/*") },
+                    onCoverClick = { getContent.launchOrToast(context, "image/*") },
                     onResetCoverClick = { coverSm.deleteCustomCover(context) },
                 )
             }

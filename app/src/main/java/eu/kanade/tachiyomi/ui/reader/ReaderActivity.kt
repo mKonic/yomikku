@@ -35,6 +35,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.text.ReaderNavigation
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.openInBrowser
+import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.combine
@@ -318,7 +319,7 @@ class ReaderActivity : BaseActivity() {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, url)
         }
-        startActivity(Intent.createChooser(intent, stringResource(MR.strings.action_share)))
+        startActivityOrToast(Intent.createChooser(intent, stringResource(MR.strings.action_share)))
     }
 
     private fun updateDiscordRPC(exitingReader: Boolean) {

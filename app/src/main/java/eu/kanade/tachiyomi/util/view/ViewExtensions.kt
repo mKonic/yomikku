@@ -2,6 +2,7 @@
 
 package eu.kanade.tachiyomi.util.view
 
+import android.content.Context
 import android.content.res.Resources
 import android.graphics.Rect
 import android.view.View
@@ -13,9 +14,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionContext
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import eu.kanade.presentation.theme.TachiyomiTheme
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.openInBrowser
 
 inline fun ComponentActivity.setComposeContent(
     parent: CompositionContext? = null,
@@ -26,6 +32,7 @@ inline fun ComponentActivity.setComposeContent(
             CompositionLocalProvider(
                 LocalTextStyle provides MaterialTheme.typography.bodySmall,
                 LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                LocalUriHandler provides remember { ToastingUriHandler(this) },
             ) {
                 content()
             }
@@ -42,11 +49,17 @@ fun ComposeView.setComposeContent(
             CompositionLocalProvider(
                 LocalTextStyle provides MaterialTheme.typography.bodySmall,
                 LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                LocalUriHandler provides remember { ToastingUriHandler(context) },
             ) {
                 content()
             }
         }
     }
+}
+
+/** Compose's own handler throws when no app opens the link. */
+class ToastingUriHandler(private val context: Context) : UriHandler {
+    override fun openUri(uri: String) = context.openInBrowser(uri)
 }
 
 fun View?.isVisibleOnScreen(): Boolean {

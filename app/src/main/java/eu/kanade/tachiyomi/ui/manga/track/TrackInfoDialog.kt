@@ -790,7 +790,7 @@ data class TrackerSearchScreen(
 
                 val result = withIOContext {
                     try {
-                        val results = tracker.search(query.sanitize())
+                        val results = tracker.search(query.sanitize()).distinctBy { it.remote_id }
                         Result.success(results)
                     } catch (e: Throwable) {
                         Result.failure(e)

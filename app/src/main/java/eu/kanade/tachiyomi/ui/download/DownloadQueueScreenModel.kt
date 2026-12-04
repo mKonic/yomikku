@@ -30,8 +30,8 @@ class DownloadQueueScreenModel(
     val state: StateFlow<List<DownloadQueueSection>> = downloadManager.queueState
         .map { downloads ->
             downloads
-                .groupBy { it.source }
-                .map { (source, downloads) -> DownloadQueueSection(source.id, source.name, downloads) }
+                .groupBy { it.source.id }
+                .map { (id, downloads) -> DownloadQueueSection(id, downloads.first().source.name, downloads) }
         }
         .flowOn(Dispatchers.Default)
         .stateIn(screenModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
