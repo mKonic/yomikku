@@ -31,6 +31,7 @@ import eu.kanade.tachiyomi.data.connections.discord.ReaderData
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.text.ReaderNavigation
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import logcat.LogPriority
+import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
@@ -113,7 +115,7 @@ class ReaderActivity : BaseActivity() {
                     language = viewModel.sourceLanguage,
                     actions = remember {
                         ReaderActions(
-                            onNavigateUp = ::finish,
+                            onNavigateUp = ::navigateUp,
                             onProgress = viewModel::onProgress,
                             onToggleMenus = viewModel::toggleMenus,
                             onPreviousChapter = { viewModel.loadPreviousChapter() },
@@ -257,6 +259,20 @@ class ReaderActivity : BaseActivity() {
     override fun onProvideAssistContent(outContent: AssistContent) {
         super.onProvideAssistContent(outContent)
         viewModel.getChapterUrl()?.let { outContent.webUri = it.toUri() }
+    }
+
+    /** Opened on its own, from a notification or shortcut, there is nothing to go back to: open the entry instead. */
+    private fun navigateUp() {
+        if (isTaskRoot && viewModel.mangaId != -1L) {
+            startActivity(
+                Intent(this, MainActivity::class.java).apply {
+                    action = Constants.SHORTCUT_MANGA
+                    putExtra(Constants.MANGA_EXTRA, viewModel.mangaId)
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                },
+            )
+        }
+        finish()
     }
 
     override fun finish() {
