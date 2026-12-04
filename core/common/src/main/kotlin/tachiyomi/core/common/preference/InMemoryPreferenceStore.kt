@@ -2,9 +2,10 @@ package tachiyomi.core.common.preference
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -81,29 +82,31 @@ class InMemoryPreferenceStore(
 
     class InMemoryPreference<T>(
         private val key: String,
-        private var data: T?,
+        data: T?,
         private val defaultValue: T,
     ) : Preference<T> {
+        private val state = MutableStateFlow(data)
+
         override fun key(): String = key
 
-        override fun get(): T = data ?: defaultValue()
+        override fun get(): T = state.value ?: defaultValue()
 
-        override fun isSet(): Boolean = data != null
+        override fun isSet(): Boolean = state.value != null
 
         override fun delete() {
-            data = null
+            state.value = null
         }
 
         override fun defaultValue(): T = defaultValue
 
-        override fun changes(): Flow<T> = flow { data }
+        override fun changes(): Flow<T> = state.map { it ?: defaultValue }
 
         override fun stateIn(scope: CoroutineScope): StateFlow<T> {
             return changes().stateIn(scope, SharingStarted.Eagerly, get())
         }
 
         override fun set(value: T) {
-            data = value
+            state.value = value
         }
     }
 }
