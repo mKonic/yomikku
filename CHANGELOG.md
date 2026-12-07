@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v1.10.0] - 2026-12-07
 ### Added
 - Extension stores show their own icon when their index names one.
 
@@ -19,6 +21,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
   of 500 entries at a time come from one query each, instead of a query per entry and kind.
 - The default user agent and WebView client hints follow the installed WebView's Chrome version, so sites see the
   same browser in both; third-party cookies are allowed in WebView, which some login flows need.
+- Kitsu: requests keep to Kitsu's rate limit instead of running into Cloudflare challenges.
 
 ### Fixed
 - Opening a link, file or setting no installed app can handle showed a crash; it now says no app was found.
@@ -38,6 +41,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - The splash screen and the large notification icon now match each build's launcher icon (blue ring for release,
   yellow for debug, purple for preview); notifications showed Komikku's old logo, and the release build's
   notification accent was Komikku's red.
+- Related titles were missing for extensions whose code is minified.
+- Two backups made within the same minute got the same name, and the second one no longer opened with the app.
+- Settings search showed breadcrumbs reversed in right-to-left languages.
+- A downloaded app update stayed in the cache after it was installed.
 
 ## [v1.9.0] - 2026-11-29
 ### Added
