@@ -58,6 +58,10 @@ class AppUpdateBroadcast : BroadcastReceiver() {
              * to perform actions when app is updated or reinstalled.
              */
             appUpdateNotifier.onInstallFinished()
+            // The finished download is the version now installed: drop it, and any download of it still queued, so
+            // it can't be installed again. A partial download of a newer release stays and resumes.
+            AppUpdateDownloadJob.stop(context)
+            context.externalCacheDir?.let { AppUpdateFiles.apk(it).delete() }
         }
     }
 }
