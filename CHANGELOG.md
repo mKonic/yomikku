@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Fixed
+- The ring around the app icon and splash screen is a true circle; its traced outline had flat spots and a corner.
 
 ## [v1.10.0] - 2026-12-07
 ### Added
