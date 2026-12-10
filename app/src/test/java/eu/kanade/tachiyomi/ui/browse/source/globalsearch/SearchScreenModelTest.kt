@@ -4,7 +4,6 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate
@@ -329,7 +328,7 @@ class SearchScreenModelTest {
             fetchChapters: Boolean,
         ): SMangaUpdate = throw UnsupportedOperationException()
 
-        override suspend fun getPageList(chapter: SChapter): List<Page> = throw UnsupportedOperationException()
+        override suspend fun getChapterText(chapter: SChapter): String = throw UnsupportedOperationException()
 
         override fun toString() = "$name ($lang) #$id"
     }

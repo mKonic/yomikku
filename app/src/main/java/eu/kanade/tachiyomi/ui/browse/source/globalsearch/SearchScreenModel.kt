@@ -286,7 +286,7 @@ abstract class SearchScreenModel(
             val keys = currentState.items.keys.associateBy { it.id }
             val keyed = results.mapNotNull { (source, result) -> keys[source.id]?.let { it to result } }
             if (keyed.isEmpty()) return@update currentState
-            val newItems = currentState.items.putAll(keyed.toMap())
+            val newItems = currentState.items.puttingAll(keyed.toMap())
             currentState.copy(
                 items = newItems
                     .toSortedMap(sortComparator(newItems))
