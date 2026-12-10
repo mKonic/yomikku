@@ -18,7 +18,11 @@ class AndroidDatabaseHandler(
     val db: Database,
     private val driver: SqlDriver,
     val queryDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    val transactionDispatcher: CoroutineDispatcher = queryDispatcher,
+    // A transaction blocks a thread of this dispatcher until its caller, resumed on its own dispatcher
+    // (usually Dispatchers.IO), runs it. Sharing Dispatchers.IO let a burst of 64+ transactions (a global
+    // search over hundreds of sources) block every IO thread, so no caller could resume and all IO work
+    // hung. A view of Dispatchers.IO has its own thread budget, so it must never share queryDispatcher's.
+    val transactionDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(64),
 ) : DatabaseHandler {
 
     val suspendingTransactionId = ThreadLocal<Int>()
