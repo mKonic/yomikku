@@ -308,10 +308,11 @@ object SettingsSecurityScreen : SearchableSettings {
                             },
                         ) {
                             Icon(
+                                // The icon shows what a tap does, like the tracker login dialog
                                 imageVector = if (passwordVisibility) {
-                                    MaterialSymbols.Rounded.Visibility
-                                } else {
                                     MaterialSymbols.Rounded.VisibilityOff
+                                } else {
+                                    MaterialSymbols.Rounded.Visibility
                                 },
                                 contentDescription = null,
                             )
