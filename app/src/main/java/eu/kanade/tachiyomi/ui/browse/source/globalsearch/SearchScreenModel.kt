@@ -17,6 +17,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -35,6 +38,8 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.milliseconds
 
 abstract class SearchScreenModel(
     initialState: State = State(),
@@ -49,9 +54,29 @@ abstract class SearchScreenModel(
     private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(5)
     private var searchJob: Job? = null
 
+    // Numbers the searches, so a batch from one that a newer search replaced is never written into its items
+    @Volatile
+    private var lastSearchId = 0
+
     private val enabledLanguages = sourcePreferences.enabledLanguages().get()
     private val disabledSources = sourcePreferences.disabledSources().get()
     protected val pinnedSources = sourcePreferences.pinnedSources().get()
+
+    // Sort keys are built once per source: building them on every comparison of every sort pinned
+    // the CPU when hundreds of sources returned results
+    private val pinnedSourceIds = pinnedSources.mapNotNullTo(HashSet()) { it.toLongOrNull() }
+
+    // Parsed once too: getEnabledSources() runs on the main thread each time the search screen recomposes
+    private val disabledSourceIds = disabledSources.mapNotNullTo(HashSet()) { it.toLongOrNull() }
+
+    // Keyed by instance, not ID, so a source replaced by an extension update gets its new name
+    private val sourceSortNames = ConcurrentHashMap<Source, String>()
+
+    protected val Source.isPinned: Boolean
+        get() = id in pinnedSourceIds
+
+    private val Source.sortName: String
+        get() = sourceSortNames.getOrPut(this) { "${name.lowercase()} ($lang)" }
 
     private var lastQuery: String? = null
     private var lastSourceFilter: SourceFilter? = null
@@ -61,8 +86,8 @@ abstract class SearchScreenModel(
     open val sortComparator = { map: Map<Source, SearchItemResult> ->
         compareBy<Source>(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
-            { "${it.id}" !in pinnedSources },
-            { "${it.name.lowercase()} (${it.lang})" },
+            { !it.isPinned },
+            { it.sortName },
             // toSortedMap() drops keys that compare equal: sources sharing a name and language need a tie-breaker
             { it.id },
         )
@@ -96,17 +121,17 @@ abstract class SearchScreenModel(
 
     open fun getEnabledSources(): List<Source> {
         return sourceManager.peekVisibleSources()
-            .filter { (it.lang in enabledLanguages || it.isLocal()) && "${it.id}" !in disabledSources }
+            .filter { (it.lang in enabledLanguages || it.isLocal()) && it.id !in disabledSourceIds }
             .sortedWith(
                 compareBy(
-                    { "${it.id}" !in pinnedSources },
-                    { "${it.name.lowercase()} (${it.lang})" },
+                    { !it.isPinned },
+                    { it.sortName },
                 ),
             )
     }
 
     // KMK -->
-    fun hasPinnedSources(): Boolean = getEnabledSources().any { "${it.id}" in pinnedSources }
+    fun hasPinnedSources(): Boolean = getEnabledSources().any { it.isPinned }
 
     fun shouldPinnedSourcesHidden() {
         if (!hasPinnedSources()) {
@@ -158,6 +183,7 @@ abstract class SearchScreenModel(
         this.lastSourceFilter = sourceFilter
 
         searchJob?.cancel()
+        val searchId = ++lastSearchId
 
         searchJob = ioCoroutineScope.launch {
             val sources = getSelectedSources()
@@ -169,14 +195,20 @@ abstract class SearchScreenModel(
                     sources
                         .associateWith { existingResults[it] ?: SearchItemResult.Loading }
                         .toPersistentMap(),
+                    searchId,
                 )
             } else {
                 updateItems(
                     sources
                         .associateWith { SearchItemResult.Loading }
                         .toPersistentMap(),
+                    searchId,
                 )
             }
+
+            // Sources hand their results to a single collector, which adds them to the state in batches
+            val results = Channel<Pair<Source, SearchItemResult>>(Channel.UNLIMITED)
+            launch { collectResults(results, searchId) }
 
             sources.map { source ->
                 async {
@@ -195,36 +227,71 @@ abstract class SearchScreenModel(
                             .let { networkToLocalManga(it) }
 
                         if (isActive) {
-                            updateItem(source, SearchItemResult.Success(titles))
+                            results.send(source to SearchItemResult.Success(titles))
                         }
                     } catch (e: Exception) {
                         if (isActive) {
-                            updateItem(source, SearchItemResult.Error(e))
+                            results.send(source to SearchItemResult.Error(e))
                         }
                     }
                 }
             }
                 .awaitAll()
+            results.close()
         }
     }
 
-    private fun updateItems(items: Map<Source, SearchItemResult>) {
+    private fun updateItems(items: Map<Source, SearchItemResult>, searchId: Int) {
         mutableState.update {
+            // A search that a newer one replaced while it was listing its sources must not overwrite its items
+            if (searchId != lastSearchId) return@update it
             it.copy(
                 items = items
                     .toSortedMap(sortComparator(items))
                     .toPersistentMap(),
+                searchId = searchId,
             )
         }
     }
 
-    private fun updateItem(source: Source, result: SearchItemResult) {
-        // In the update: sources finish in parallel, and a result added to a stale map is lost.
-        mutableState.update {
+    /**
+     * Adds each search result from [results] to the state until the channel is closed. Results that
+     * arrive together are sorted into the list at once, and the list changes at most once per
+     * [RESULTS_BATCH_INTERVAL]. [searchId] is the search the results belong to.
+     *
+     * Adding and sorting each result in its own `mutableState.update` made hundreds of sources finishing
+     * together retry the sort on every IO thread, pinning the CPU, and recomposed the list once per source.
+     */
+    private suspend fun collectResults(results: ReceiveChannel<Pair<Source, SearchItemResult>>, searchId: Int) {
+        for ((source, result) in results) {
+            val batch = mutableMapOf(source to result)
+            while (true) {
+                batch += results.tryReceive().getOrNull() ?: break
+            }
+            putItems(batch, searchId)
+            delay(RESULTS_BATCH_INTERVAL)
+        }
+    }
+
+    private fun putItems(results: Map<Source, SearchItemResult>, searchId: Int) {
+        // Read the items inside update {} so a result is never lost to another update (mihonapp/mihon#4037).
+        // The collector is the only writer of the items during a search, so the sort only runs again when
+        // another part of the state (the query being typed, a filter) changes at the same moment.
+        mutableState.update { currentState ->
+            // A batch from a search that a newer one replaced is dropped instead of being mixed into its results.
+            // Checking the state's search ID inside update {} holds even when the new search wrote items equal to
+            // the ones this batch read, which leaves the compare-and-set nothing to conflict with.
+            if (currentState.searchId != searchId) return@update currentState
             // By id: a source object that is not the one keyed (a stub replaced by the loaded source) would add a row.
-            val key = it.items.keys.find { key -> key.id == source.id } ?: return@update it
-            val items = it.items + (key to result)
-            it.copy(items = items.toSortedMap(sortComparator(items)).toPersistentMap())
+            val keys = currentState.items.keys.associateBy { it.id }
+            val keyed = results.mapNotNull { (source, result) -> keys[source.id]?.let { it to result } }
+            if (keyed.isEmpty()) return@update currentState
+            val newItems = currentState.items.putAll(keyed.toMap())
+            currentState.copy(
+                items = newItems
+                    .toSortedMap(sortComparator(newItems))
+                    .toPersistentMap(),
+            )
         }
     }
 
@@ -247,6 +314,8 @@ abstract class SearchScreenModel(
         val onlyShowHasResults: Boolean = false,
         val items: PersistentMap<Source, SearchItemResult> = persistentMapOf(),
         val dialog: Dialog? = null,
+        // The search the items belong to
+        val searchId: Int = 0,
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
         val total: Int = items.size
@@ -256,6 +325,10 @@ abstract class SearchScreenModel(
 
     sealed interface Dialog {
         data class Migrate(val target: Manga, val current: Manga) : Dialog
+    }
+
+    internal companion object {
+        val RESULTS_BATCH_INTERVAL = 200.milliseconds
     }
 }
 
