@@ -275,7 +275,10 @@ class SearchScreenModelTest {
         ),
     ) : SearchScreenModel(
         sourcePreferences = preferences,
-        sourceManager = mockk { every { peekVisibleSources() } returns sources },
+        sourceManager = mockk {
+            every { peekVisibleSources() } returns sources
+            coEvery { getVisibleSources() } returns sources
+        },
         extensionManager = mockk(),
         networkToLocalManga = mockk<NetworkToLocalManga> {
             coEvery { this@mockk(any<List<Manga>>(), any()) } answers { firstArg() }

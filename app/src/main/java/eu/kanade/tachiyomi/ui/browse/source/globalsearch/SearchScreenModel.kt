@@ -134,13 +134,23 @@ abstract class SearchScreenModel(
     fun hasPinnedSources(): Boolean = getEnabledSources().any { it.isPinned }
 
     fun shouldPinnedSourcesHidden() {
-        if (!hasPinnedSources()) {
-            preferences.globalSearchPinnedState().set(SourceFilter.All)
+        // Only once the sources are loaded: before that none look pinned, and the pinned filter was reset to All
+        screenModelScope.launch {
+            sourceManager.getVisibleSources()
+            if (preferences.globalSearchPinnedState().get() == SourceFilter.PinnedOnly && !hasPinnedSources()) {
+                mutableState.update { it.copy(sourceFilter = SourceFilter.All) }
+                preferences.globalSearchPinnedState().set(SourceFilter.All)
+                // A search already started with the pinned filter would find nothing
+                search()
+            }
         }
     }
     // KMK <--
 
     private suspend fun getSelectedSources(): List<Source> {
+        // getEnabledSources() only sees the sources loaded so far: a search right after the app started
+        // listed none and stayed empty for that query, so wait until they are loaded.
+        sourceManager.getVisibleSources()
         val enabledSources = getEnabledSources()
 
         val filter = extensionFilter
@@ -184,6 +194,9 @@ abstract class SearchScreenModel(
 
         searchJob?.cancel()
         val searchId = ++lastSearchId
+        // Claim the state for this search now, not once its sources are loaded: a batch of the replaced search being
+        // written at this moment then retries, sees the new ID and is dropped.
+        mutableState.update { it.copy(searchId = searchId) }
 
         searchJob = ioCoroutineScope.launch {
             val sources = getSelectedSources()
