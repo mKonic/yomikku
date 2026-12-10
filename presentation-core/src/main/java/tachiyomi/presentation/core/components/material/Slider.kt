@@ -39,7 +39,8 @@ fun Slider(
         modifier = modifier,
         enabled = enabled,
         valueRange = with(valueRange) { first.toFloat()..last.toFloat() },
-        steps = steps,
+        // A range with a single value gives steps = -1, which Slider rejects
+        steps = steps.coerceAtLeast(0),
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
         interactionSource = interactionSource,
