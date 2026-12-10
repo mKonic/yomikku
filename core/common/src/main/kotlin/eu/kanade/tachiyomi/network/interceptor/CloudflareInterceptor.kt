@@ -88,7 +88,6 @@ class CloudflareInterceptor(
         var challengeFound = false
         var cloudflareBypassed = false
         var failed = false
-        var isWebViewOutdated = false
         var isRenderProcessGone = false
 
         var listenerScriptHandler: ScriptHandler? = null
@@ -206,8 +205,11 @@ class CloudflareInterceptor(
         latch.awaitFor30Seconds()
 
         executor.execute {
-            if (!cloudflareBypassed && !isRenderProcessGone) {
-                isWebViewOutdated = webview?.isOutdated() == true
+            // Only destroy can be called on a WebView whose renderer is gone. The toast must be shown
+            // here, on the main thread: the interceptor's own thread has no looper.
+            if (!cloudflareBypassed && !isRenderProcessGone && webview?.isOutdated() == true) {
+                // Prompt user to update WebView if it seems too outdated
+                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
             }
 
             webview?.let { view ->
@@ -229,11 +231,6 @@ class CloudflareInterceptor(
         if (!cloudflareBypassed) {
             // A failed attempt can leave a clearance cookie the site no longer accepts.
             cookieManager.remove(originalRequest.url, COOKIE_NAMES, 0)
-            // Prompt user to update WebView if it seems too outdated
-            if (isWebViewOutdated) {
-                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
-            }
-
             throw CloudflareBypassException()
         }
     }
