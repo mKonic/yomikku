@@ -21,6 +21,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - A global search over many sources could hang browsing, searching and covers across the app until a restart: a burst
   of database transactions took every IO thread.
 - Starting a new global search while the previous one's results were still arriving could mix old results in.
+- A global search started right after the app opened found nothing, and could reset the Pinned filter to All.
 - Theme, dark mode, pure black and custom colour changes, including those from a restored backup, apply at once
   instead of after a restart.
 - Restoring a backup could fail just after it started, and its progress could jump back, when steps finished together.
