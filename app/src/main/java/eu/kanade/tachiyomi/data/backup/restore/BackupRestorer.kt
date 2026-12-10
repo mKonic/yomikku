@@ -40,6 +40,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 
 class BackupRestorer(
     private val context: Context,
@@ -62,7 +63,8 @@ class BackupRestorer(
 ) {
 
     private var restoreAmount = 0
-    private var restoreProgress = 0
+    // Restore steps run in parallel, so they count progress together.
+    private val restoreProgress = AtomicInteger(0)
     private val errors = mutableListOf<Pair<Date, String>>()
 
     /**
@@ -176,11 +178,11 @@ class BackupRestorer(
         scope.ensureActive()
         categoriesRestorer(backupCategories)
 
-        restoreProgress += 1
+        val progress = restoreProgress.incrementAndGet()
         with(notifier) {
             showRestoreProgress(
                 context.stringResource(MR.strings.categories),
-                restoreProgress,
+                progress,
                 restoreAmount,
                 isSync,
             )
@@ -203,11 +205,11 @@ class BackupRestorer(
         feedRestorer.restoreFeeds(backupFeeds)
         // KMK <--
 
-        restoreProgress += 1
+        val progress = restoreProgress.incrementAndGet()
         with(notifier) {
             showRestoreProgress(
                 context.stringResource(KMR.strings.saved_searches_feeds),
-                restoreProgress,
+                progress,
                 restoreAmount,
                 isSync,
             )
@@ -227,6 +229,7 @@ class BackupRestorer(
         // writes that each committed on their own; nesting them under one transaction is supported
         // by design (see withTransaction) and turns a large restore from thousands of commits into
         // a handful. Shape adapted from mihonapp/mihon#3667.
+        var mangaReported = 0
         chunkedRestore(
             items = decoder.decodeManga(uri),
             chunkSize = MANGA_RESTORE_CHUNK_SIZE,
@@ -240,9 +243,10 @@ class BackupRestorer(
                 logcat(LogPriority.WARN, e) { "Restoring a chunk failed, retrying entry by entry" }
             },
             onChunkRestored = { restored, last ->
-                restoreProgress = restored
+                val progress = restoreProgress.addAndGet(restored - mangaReported)
+                mangaReported = restored
                 with(notifier) {
-                    showRestoreProgress(last.title, restoreProgress, restoreAmount, isSync)
+                    showRestoreProgress(last.title, progress, restoreAmount, isSync)
                         .show(Notifications.ID_RESTORE_PROGRESS)
                 }
             },
@@ -260,11 +264,11 @@ class BackupRestorer(
             categories,
         )
 
-        restoreProgress += 1
+        val progress = restoreProgress.incrementAndGet()
         with(notifier) {
             showRestoreProgress(
                 context.stringResource(MR.strings.app_settings),
-                restoreProgress,
+                progress,
                 restoreAmount,
                 isSync,
             )
@@ -278,11 +282,11 @@ class BackupRestorer(
         ensureActive()
         preferenceRestorer.restoreSource(preferences)
 
-        restoreProgress += 1
+        val progress = restoreProgress.incrementAndGet()
         with(notifier) {
             showRestoreProgress(
                 context.stringResource(MR.strings.source_settings),
-                restoreProgress,
+                progress,
                 restoreAmount,
                 isSync,
             )
@@ -305,13 +309,13 @@ class BackupRestorer(
                     errors.add(Date() to "Error adding extension store: ${it.name} : ${e.message}")
                 }
 
-                restoreProgress += 1
+                val progress = restoreProgress.incrementAndGet()
                 // KMK -->
                 with(notifier) {
                     // KMK <--
                     showRestoreProgress(
                         context.stringResource(MR.strings.extensionStores),
-                        restoreProgress,
+                        progress,
                         restoreAmount,
                         isSync,
                     )

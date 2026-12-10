@@ -53,7 +53,8 @@ class BackupNotifier(private val context: Context) {
     }
 
     internal fun NotificationCompat.Builder.show(id: Int) {
-        context.notify(id, build())
+        // Restore steps run in parallel and share the progress builder: build under its lock.
+        context.notify(id, synchronized(this) { build() })
     }
 
     fun showBackupProgress(): NotificationCompat.Builder {
@@ -107,30 +108,33 @@ class BackupNotifier(private val context: Context) {
         maxAmount: Int = 100,
         sync: Boolean = false,
     ): NotificationCompat.Builder {
-        val builder = with(progressNotificationBuilder) {
-            val contentTitle = if (sync) {
-                context.stringResource(MR.strings.syncing_library)
-            } else {
-                context.stringResource(MR.strings.restoring_backup)
+        // KMK -->
+        backupRestoreStatus.updateProgress(progress.toFloat() / maxAmount)
+        // KMK <--
+        // Restore steps run in parallel and share this builder: mutate it under its lock.
+        val builder = synchronized(progressNotificationBuilder) {
+            progressNotificationBuilder.apply {
+                val contentTitle = if (sync) {
+                    context.stringResource(MR.strings.syncing_library)
+                } else {
+                    context.stringResource(MR.strings.restoring_backup)
+                }
+                setContentTitle(contentTitle)
+
+                if (!preferences.hideNotificationContent().get()) {
+                    setContentText(content)
+                }
+
+                setProgress(maxAmount, progress, false)
+                setOnlyAlertOnce(true)
+
+                clearActions()
+                addAction(
+                    R.drawable.ic_close_24dp,
+                    context.stringResource(MR.strings.action_cancel),
+                    NotificationReceiver.cancelRestorePendingBroadcast(context, Notifications.ID_RESTORE_PROGRESS),
+                )
             }
-            setContentTitle(contentTitle)
-
-            if (!preferences.hideNotificationContent().get()) {
-                setContentText(content)
-            }
-
-            setProgress(maxAmount, progress, false)
-            setOnlyAlertOnce(true)
-            // KMK -->
-            backupRestoreStatus.updateProgress(progress.toFloat() / maxAmount)
-            // KMK <--
-
-            clearActions()
-            addAction(
-                R.drawable.ic_close_24dp,
-                context.stringResource(MR.strings.action_cancel),
-                NotificationReceiver.cancelRestorePendingBroadcast(context, Notifications.ID_RESTORE_PROGRESS),
-            )
         }
 
         // KMK -->
