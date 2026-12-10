@@ -68,4 +68,12 @@
         <item quantity="one">%d усрав</item>
         <item quantity="other">%d усрав</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Кеша тастнӑ. %1$d файла катертнӗ</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">%1$s сыпӑкӗ тата ытти %2$d</item>
+    </plurals>
 </resources>

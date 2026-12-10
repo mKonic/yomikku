@@ -64,4 +64,12 @@
         <item quantity="one">1 روز</item>
         <item quantity="other">%d روز</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">حافظه نهان پاک شد. %1$d فایل پاک شدند</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">قسمت %1$s و %2$d قسمت دیگر</item>
+    </plurals>
 </resources>

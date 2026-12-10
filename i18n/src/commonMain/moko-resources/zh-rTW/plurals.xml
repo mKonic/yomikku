@@ -69,4 +69,16 @@
     <plurals name="notification_update_error">
         <item quantity="other">%1$d 更新失敗</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">已清除快取，刪除了 %1$d 個檔案</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">第 %1$s 章以及另外 %2$d 章</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">資料庫中有 %1$d 部作品未加入書櫃</item>
+    </plurals>
 </resources>

@@ -76,4 +76,16 @@
         <item quantity="one">Утре</item>
         <item quantity="other">След %1$d дни</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Кеш изчистен. %1$d файла бяха изчистени</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">Глава %1$s и %2$d още</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">%1$d небиблиотечна манга в базата данни</item>
+    </plurals>
 </resources>

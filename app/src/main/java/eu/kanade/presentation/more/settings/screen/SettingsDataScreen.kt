@@ -78,6 +78,7 @@ import logcat.LogPriority
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.QrCodeScanner
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.lang.launchNonCancellable
@@ -398,7 +399,7 @@ object SettingsDataScreen : SearchableSettings {
                             try {
                                 val deletedFiles = chapterCache.clear()
                                 withUIContext {
-                                    context.toast(context.stringResource(MR.strings.cache_deleted, deletedFiles))
+                                    context.toast(context.pluralStringResource(MR.plurals.cache_deleted, deletedFiles, deletedFiles))
                                     cacheReadableSizeSema++
                                 }
                             } catch (e: Throwable) {

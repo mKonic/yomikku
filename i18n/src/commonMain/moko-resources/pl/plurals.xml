@@ -120,4 +120,16 @@
         <item quantity="many">%1$d aktualizacji się nie powiodły</item>
         <item quantity="other">%1$d aktualizacji się nie powiodły</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Wyczyszczono cache, %1$d plików zostało usunięte</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">Rozdział %1$s i %2$d więcej</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">%1$d wpisów spoza biblioteki w bazie danych</item>
+    </plurals>
 </resources>

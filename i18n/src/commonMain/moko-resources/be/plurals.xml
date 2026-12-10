@@ -132,4 +132,16 @@
         <item quantity="many">Скапіяваць %1$d твораў?</item>
         <item quantity="other">Скапіяваць %1$d твораў?</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Кэш ачышчаны, выдалена файлаў: %1$d</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">Раздзел %1$s ды яшчэ %2$d</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">У базе даных %1$d пазабібліятэчных твораў</item>
+    </plurals>
 </resources>

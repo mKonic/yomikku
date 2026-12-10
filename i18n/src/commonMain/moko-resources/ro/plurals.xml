@@ -115,4 +115,16 @@
         <item quantity="few">actualizari esuate</item>
         <item quantity="other">actualizari esuate</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Depozit curățat. %1$d fișiere au fost șterse</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">Capitolul %1$s și %2$d în plus</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">%1$d înregistrări în baza de datecare nu aparțin bibliotecii</item>
+    </plurals>
 </resources>

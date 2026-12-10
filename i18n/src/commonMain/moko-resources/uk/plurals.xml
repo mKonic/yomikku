@@ -114,4 +114,16 @@
         <item quantity="many">Через %1$d днів</item>
         <item quantity="other">Через %1$d днів</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Кеш очищено, %1$d файлів видалено</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">Розділ %1$s та ще %2$d</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">%1$d небібліотечних записів у базі даних</item>
+    </plurals>
 </resources>

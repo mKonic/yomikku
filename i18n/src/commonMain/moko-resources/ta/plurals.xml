@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">கேச் அழிக்கப்பட்டது, %1$d கோப்புகள் நீக்கப்பட்டன</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">அத்தியாயம் %1$s மற்றும் %2$d மேலும்</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">தரவுத்தளத்தில் %1$d நூலகமற்ற உள்ளீடுகள்</item>
+    </plurals>
+</resources>

@@ -110,4 +110,16 @@
         <item quantity="many">S’han omès %1$d elements</item>
         <item quantity="other">S’han omès %1$d elements</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">S’ha buidat la memòria cau i s’han suprimit %1$d fitxers</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">Capítol %1$s i %2$d més</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">Hi ha %1$d elements a la base de dades que no són a la biblioteca</item>
+    </plurals>
 </resources>

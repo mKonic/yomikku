@@ -64,4 +64,16 @@
         <item quantity="one">Ертең</item>
         <item quantity="other">%1$d күнде</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Кеш тазаланды. %1$d файл жойылды</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">%1$s тарау мен %2$d</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">Кітапханадағы емес %1$d жазбалар дерекқорда</item>
+    </plurals>
 </resources>

@@ -11,7 +11,6 @@
     <string name="notification_first_add_to_library">لطفا قبل این کار مانگای موردنظر را به کتابخانه اضافه کنید</string>
     <string name="notification_cover_update_failed">آپدیت عکس روی جلد با خطا مواجه شد</string>
     <string name="notification_chapters_multiple">قسمت های %1$s</string>
-    <string name="notification_chapters_single_and_more">قسمت %1$s و %2$d قسمت دیگر</string>
     <string name="notification_chapters_single">قسمت %1$s</string>
     <string name="notification_new_chapters">قسمت‌های جدید پیدا شدند</string>
     <string name="download_queue_error">دانلود قسمت ها با خطا مواجه شد. با مراجعه به بخش دانلودها می توانید دوباره تلاش کنید</string>
@@ -333,7 +332,6 @@
     <string name="cookies_cleared">کوکی ها پاک شدند</string>
     <string name="pref_clear_cookies">پاک کردن کوکی ها</string>
     <string name="cache_delete_error">هنگام پاک کردن حافظه نهان خطایی روی داد</string>
-    <string name="cache_deleted">حافظه نهان پاک شد. %1$d فایل پاک شدند</string>
     <string name="used_cache">مصرف شده: %1$s</string>
     <string name="pref_clear_chapter_cache">پاک کردن حافظه پنهان قسمت‌ها</string>
     <string name="label_data">اطلاعات</string>

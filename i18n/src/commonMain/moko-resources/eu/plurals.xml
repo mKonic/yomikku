@@ -68,4 +68,16 @@
         <item quantity="one">Hurrengo kapitulua</item>
         <item quantity="other">Hurrengo %d kapituluak</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Cachea garbitu da. %1$d fitxategi ezabatu dira</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">%1$s kapitulua eta %2$d gehiago</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">Liburutegian ez dauden %1$d manga datubasean</item>
+    </plurals>
 </resources>

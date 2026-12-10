@@ -21,4 +21,8 @@
     <plurals name="missing_chapters_warning">
         <item quantity="other">Манна %d түһүмэх суох</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Кээс ыраастанна. %1$d билэ сотторуллубут этэ</item>
+    </plurals>
 </resources>

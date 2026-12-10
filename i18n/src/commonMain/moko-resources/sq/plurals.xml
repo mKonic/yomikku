@@ -56,4 +56,16 @@
         <item quantity="one">Kapitulli i rradhës</item>
         <item quantity="other">%d kapituj të rradhës</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Memoria e fshehtë u pastrua. %1$d skedarë janë fshirë</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">Kapitulli %1$s dhe %2$d më shumë</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">%1$d element jashtë bibliotekës në bazën e të dhënave</item>
+    </plurals>
 </resources>

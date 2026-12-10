@@ -16,4 +16,8 @@
         <item quantity="one">Gjort på %1$s med %2$s feil</item>
         <item quantity="other">Gjort på %1$s med %2$s feil</item>
     </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">%1$d ikkje-bibliotek manga i databasen</item>
+    </plurals>
 </resources>

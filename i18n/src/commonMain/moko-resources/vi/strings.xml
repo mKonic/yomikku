@@ -120,7 +120,6 @@
     <string name="services">Dịch vụ</string>
     <string name="pref_clear_chapter_cache">Dọn dẹp bộ nhớ đệm</string>
     <string name="used_cache">Đã sử dụng: %1$s</string>
-    <string name="cache_deleted">Bộ nhớ đệm đã được dọn dẹp, đã xoá %1$d tập tin</string>
     <string name="cache_delete_error">Lỗi xảy ra trong khi xóa</string>
     <string name="pref_clear_cookies">Dọn dẹp thông tin lưu trữ</string>
     <string name="cookies_cleared">Thông tin lưu trữ đã được xóa</string>
@@ -390,7 +389,6 @@
     <string name="information_webview_required">Komikku yêu cầu phải có WebView</string>
     <string name="update_check_eol">Phiên bản Android này không còn được hỗ trợ</string>
     <string name="notification_chapters_multiple">Chương %1$s</string>
-    <string name="notification_chapters_single_and_more">Chương %1$s và thêm %2$d</string>
     <string name="download_insufficient_space">Không thể tãi chương vì dung lượng bộ nhớ xuống thấp</string>
     <string name="recent_manga_time">Ch.%1$s-%2$s</string>
     <string name="loader_not_implemented_error">Nguồn không tìm thấy</string>
@@ -546,7 +544,6 @@
     <string name="channel_app_updates">Cập nhật ứng dụng</string>
     <string name="ext_update_all">Cập nhật tất cả</string>
     <string name="pref_auto_clear_chapter_cache">Xóa bộ nhớ đệm các chương khi tắt ứng dụng</string>
-    <string name="clear_database_source_item_count">%1$d truyện ngoài thư viện có trong cơ sở dữ liệu</string>
     <string name="database_clean">Không có gì để dọn</string>
     <string name="extension_api_error">Không tải được danh sách tiện ích mở rộng</string>
     <string name="privacy_policy">Chính sách quyền riêng tư</string>

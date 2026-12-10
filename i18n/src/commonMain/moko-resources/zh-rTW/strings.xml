@@ -188,7 +188,6 @@
     <string name="zoom_start_center">中間</string>
     <string name="pref_restore_backup_summ">由備份檔還原書櫃內容</string>
     <string name="used_cache">已使用：%1$s</string>
-    <string name="cache_deleted">已清除快取，刪除了 %1$d 個檔案</string>
     <string name="cache_delete_error">清除時發生錯誤</string>
     <string name="cookies_cleared">已清除 Cookie</string>
     <string name="pref_acra_summary">協助我們修復錯誤，傳送的資料將不包含個人敏感資訊</string>
@@ -385,7 +384,6 @@
     <string name="recent_manga_time">第 %1$s 章 - %2$s</string>
     <string name="notification_chapters_single">第 %1$s 章</string>
     <string name="notification_chapters_multiple">第 %1$s 章</string>
-    <string name="notification_chapters_single_and_more">第 %1$s 章以及另外 %2$d 章</string>
     <string name="whats_new">更新日誌</string>
     <string name="unknown_status">連載狀態不明</string>
     <string name="unknown_author">佚名</string>
@@ -544,7 +542,6 @@
     <string name="ext_update_all">全部更新</string>
     <string name="channel_app_updates">應用程式更新</string>
     <string name="pref_auto_clear_chapter_cache">啟動應用程式時清除章節快取</string>
-    <string name="clear_database_source_item_count">資料庫中有 %1$d 部作品未加入書櫃</string>
     <string name="database_clean">無須清理</string>
     <string name="extension_api_error">無法取得可用的擴充套件</string>
     <string name="privacy_policy">隱私權政策</string>

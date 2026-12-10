@@ -83,4 +83,16 @@
         <item quantity="many">%1$s strán</item>
         <item quantity="other">%1$s strán</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">Cache sa vyčistila. %1$d súborov bolo odstráneno</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">Kapitola %1$s a %2$d ďalšie</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">V databáze je manga %1$d, ktorá sa nenachádza v knižnici</item>
+    </plurals>
 </resources>

@@ -101,4 +101,16 @@
         <item quantity="two">מחרותיים</item>
         <item quantity="other">בעוד %1$d ימים</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">זיכרון המטמון נוקה. %1$d קבצים נמחקו</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">פרק %1$s ו-%2$d נוספים</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">יש %1$d פריטים שנמצאים במסד הנתונים אבל לא בספרייה</item>
+    </plurals>
 </resources>

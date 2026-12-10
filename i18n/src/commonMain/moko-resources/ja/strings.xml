@@ -178,7 +178,6 @@
     <string name="restoring_backup">バックアップを復元中</string>
     <string name="creating_backup">バックアップを作成中</string>
     <string name="used_cache">サイズ: %1$s</string>
-    <string name="cache_deleted">キャッシュがクリアされ、%1$d 個のファイルが削除されました</string>
     <string name="pref_clear_cookies">Cookiesを削除</string>
     <string name="cookies_cleared">Cookiesを削除しました</string>
     <string name="clear_database_completed">エントリーを削除しました</string>
@@ -368,7 +367,6 @@
     <string name="manga_info_collapse">詳細を非表示</string>
     <string name="channel_ext_updates">拡張機能の更新</string>
     <string name="information_cloudflare_bypass_failure">Cloudflareをバイパスできませんでした</string>
-    <string name="notification_chapters_single_and_more">第%1$s章とその他%2$d章</string>
     <string name="notification_chapters_multiple">第%1$s章</string>
     <string name="recent_manga_time">第%1$s章 - %2$s</string>
     <string name="page_list_empty_error">ページが見つかりません</string>
@@ -546,7 +544,6 @@
     <string name="connected_to_wifi">Wi-Fi接続時のみ</string>
     <string name="ext_update_all">全て更新</string>
     <string name="channel_app_updates">アプリ更新</string>
-    <string name="clear_database_source_item_count">データベースにはライブラリにない項目は%1$d件あります</string>
     <string name="pref_auto_clear_chapter_cache">アプリ起動時に章のキャッシュを消去</string>
     <string name="database_clean">消去できるものはありませんでした</string>
     <string name="extension_api_error">利用可能な拡張機能を取得できませんでした</string>

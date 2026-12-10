@@ -51,4 +51,16 @@
     <plurals name="num_repos">
         <item quantity="other">%d รีโพ</item>
     </plurals>
+
+    <plurals name="cache_deleted">
+        <item quantity="other">ล้างแคชแล้ว %1$d แฟ้มถูกลบ</item>
+    </plurals>
+
+    <plurals name="notification_chapters_single_and_more">
+        <item quantity="other">ตอนที่ %1$s และอีก %2$d ตอน</item>
+    </plurals>
+
+    <plurals name="clear_database_source_item_count">
+        <item quantity="other">มี %1$d รายการ ที่ไม่ได้อยู่ในคลังในฐานข้อมูล</item>
+    </plurals>
 </resources>
