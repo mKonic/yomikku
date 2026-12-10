@@ -11,8 +11,27 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Improved
+- Global search over many sources no longer pins the CPU or freezes: results are added in batches, sorted once per
+  batch, instead of re-sorting the whole list for every source on every IO thread.
+- Tablet sheets fade out before closing and fit screens narrower than their usual width.
+
 ### Fixed
 - The ring around the app icon and splash screen is a true circle; its traced outline had flat spots and a corner.
+- A global search over many sources could hang browsing, searching and covers across the app until a restart: a burst
+  of database transactions took every IO thread.
+- Starting a new global search while the previous one's results were still arriving could mix old results in.
+- Theme, dark mode, pure black and custom colour changes, including those from a restored backup, apply at once
+  instead of after a restart.
+- Restoring a backup could fail just after it started, and its progress could jump back, when steps finished together.
+- Shikimori: logging in failed since Shikimori stopped sending the token's creation time.
+- MangaUpdates: an entry added to the wish list showed chapter 1 as read.
+- A Cloudflare challenge that failed on an outdated WebView could crash instead of suggesting a WebView update.
+- Long text in category names, text settings, source filters and the extra migration search didn't scroll with the
+  cursor.
+- The cleared-cache, database-entry and new-chapter counts use singular forms where they apply.
+- The password dialog's eye icon showed the current state instead of what a tap does.
+- A setting slider over a single value crashed.
 
 ## [v1.10.0] - 2026-12-07
 ### Added
