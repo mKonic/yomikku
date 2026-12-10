@@ -11,6 +11,8 @@ import eu.kanade.tachiyomi.data.track.shikimori.dto.SMOAuth
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.injectLazy
 import tachiyomi.domain.track.model.Track as DomainTrack
@@ -133,6 +135,7 @@ class Shikimori(id: Long) : BaseTracker(id, "Shikimori"), DeletableTracker {
             saveDisplayUsername(user.nickname)
             saveCredentials(user.id.toString(), oauth.accessToken)
         } catch (e: Throwable) {
+            logcat(LogPriority.ERROR, e) { "Failed to log in to Shikimori" }
             logout()
         }
     }
