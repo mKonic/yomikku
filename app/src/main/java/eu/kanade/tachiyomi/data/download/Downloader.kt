@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -287,7 +288,11 @@ class Downloader internal constructor(
                 }
             }
         } catch (e: Throwable) {
-            if (e is CancellationException) throw e
+            // KMK -->
+            // Rethrows only when this job itself was cancelled; an extension's own
+            // CancellationException fails this download like any other error below.
+            ensureActive()
+            // KMK <--
             synchronized(DownloadJob.session.lock) {
                 if (downloaderJob !== owner || !owner.isActive) return@launchIO
                 logcat(LogPriority.ERROR, e)
@@ -422,7 +427,11 @@ class Downloader internal constructor(
             download.progress = 100
             download.status = Download.State.DOWNLOADED
         } catch (error: Throwable) {
-            if (error is CancellationException) throw error
+            // KMK -->
+            // Rethrows only when this job itself was cancelled; an extension's own
+            // CancellationException marks the chapter as an error below.
+            currentCoroutineContext().ensureActive()
+            // KMK <--
             logcat(LogPriority.ERROR, error)
             download.status = Download.State.ERROR
             notifier.onError(error.message, download.chapter.name, download.manga.title, download.manga.id)
