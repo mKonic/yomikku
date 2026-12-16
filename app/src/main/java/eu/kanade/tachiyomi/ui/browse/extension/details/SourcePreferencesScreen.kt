@@ -33,11 +33,14 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.core.util.ifSourcesLoaded
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
+import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.SharedPreferencesDataStore
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.sourcePreferences
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText.Companion.setIncognito
+import exh.log.xLogE
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -142,7 +145,19 @@ class SourcePreferencesFragment : PreferenceFragmentCompat() {
             val dataStore = SharedPreferencesDataStore(source.sourcePreferences())
             preferenceManager.preferenceDataStore = dataStore
 
-            source.setupPreferenceScreen(sourceScreen)
+            // KMK -->
+            try {
+                // KMK <--
+                source.setupPreferenceScreen(sourceScreen)
+                // KMK -->
+            } catch (e: Throwable) {
+                // An extension that fails to build its settings (an Error such as TODO(), a class missing from the app)
+                // would crash the app. Show its error instead, without the settings it added before failing.
+                xLogE("Failed to set up the settings of ${source.name} (${source.lang}, ${source.id})", e)
+                requireContext().toast(with(requireContext()) { e.formattedMessage })
+                sourceScreen.removeAll()
+            }
+            // KMK <--
             sourceScreen.forEach { pref ->
                 pref.isIconSpaceReserved = false
                 pref.isSingleLineTitle = false

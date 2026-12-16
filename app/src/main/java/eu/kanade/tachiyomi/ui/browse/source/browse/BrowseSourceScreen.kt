@@ -47,6 +47,7 @@ import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.util.AssistContentScreen
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.source.ConfigurableSource
+import eu.kanade.tachiyomi.source.getHomeUrlOrNull
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.extension.details.SourcePreferencesScreen
@@ -145,9 +146,13 @@ data class BrowseSourceScreen(
         val onHelpClick = { uriHandler.openUri(LocalSource.HELP_URL) }
         val onWebViewClick = f@{
             val source = screenModel.source as? HttpSource ?: return@f
+            // KMK -->
+            // An extension that fails to give its URL would crash the app
+            val url = source.getHomeUrlOrNull() ?: return@f
+            // KMK <--
             navigator.push(
                 WebViewScreen(
-                    url = source.getHomeUrl(),
+                    url = /* KMK --> */ url /* KMK <-- */,
                     initialTitle = source.name,
                     sourceId = source.id,
                 ),
@@ -164,7 +169,9 @@ data class BrowseSourceScreen(
         // KMK <--
 
         LaunchedEffect(screenModel.source) {
-            assistUrl = (screenModel.source as? HttpSource)?.getHomeUrl()
+            // KMK -->
+            assistUrl = (screenModel.source as? HttpSource)?.getHomeUrlOrNull()
+            // KMK <--
         }
 
         // KMK -->

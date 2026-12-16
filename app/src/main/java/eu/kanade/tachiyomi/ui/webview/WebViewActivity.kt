@@ -72,7 +72,9 @@ class WebViewActivity : BaseActivity() {
                 val source = sourceManager.get(intent.extras!!.getLong(SOURCE_KEY)) as? HttpSource
                 value = try {
                     source?.headers?.toWebViewHeaders().orEmpty()
-                } catch (e: Exception) {
+                    // Throwable, not Exception: an Error from the extension's headersBuilder() (TODO(), a class
+                    // missing from the app) would crash the app instead of opening the page without its headers
+                } catch (e: Throwable) {
                     logcat(LogPriority.ERROR, e) { "Failed to build headers" }
                     emptyMap()
                 }
