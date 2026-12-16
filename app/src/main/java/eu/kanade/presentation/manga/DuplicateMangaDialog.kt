@@ -162,7 +162,14 @@ fun DuplicateMangaDialog(
                         duplicate = it,
                         getSource = { sourceManager.getOrStub(it.manga.source) },
                         onMigrate = { onMigrate(it.manga) },
-                        onOpenManga = { onOpenManga(it.manga) },
+                        // KMK -->
+                        // Close the sheet too, or it stays over the opened entry (mihonapp/mihon#4457)
+                        onOpenManga = {
+                            stopRunning()
+                            onDismissRequest()
+                            onOpenManga(it.manga)
+                        },
+                        // KMK <--
                     )
 
                     // KMK -->
