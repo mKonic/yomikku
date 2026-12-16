@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v1.11.0] - 2026-12-17
 ### Changed
 - The library update's "skip completed" restriction also skips cancelled entries.
 
