@@ -11,7 +11,13 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Changed
+- The library update's "skip completed" restriction also skips cancelled entries.
+
 ### Improved
+- What's new, What's coming and the update screen open and scroll smoothly however long the release notes are.
+- Reading aloud skips decorative symbols such as stars, squares and brackets around system messages instead of
+  saying their names.
 - Global search over many sources no longer pins the CPU or freezes: results are added in batches, sorted once per
   batch, instead of re-sorting the whole list for every source on every IO thread.
 - Tablet sheets fade out before closing and fit screens narrower than their usual width.
@@ -33,6 +39,22 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - The cleared-cache, database-entry and new-chapter counts use singular forms where they apply.
 - The password dialog's eye icon showed the current state instead of what a tap does.
 - A setting slider over a single value crashed.
+- An extension that throws an internal error (instead of a network one) shows as failed in browse, global search,
+  migration and the novel screen instead of crashing the app.
+- An extension cancelling its own request silently stopped a download or migration; it now fails that item.
+- Switching the global search source filter while results were arriving dropped the ones still queued.
+- What's new from the just-updated dialog never opened if the screen rotated or the theme changed while it loaded.
+- Reading aloud to the end of the last chapter, or with "continue to the next chapter" off, left that chapter unread.
+- Local source: Order by date sorted by title.
+- Restoring a backup lost when entries were added to the library, which sync relies on.
+- A chapter downloaded for a source sharing its folder with another (an obsolete copy of the same extension) only
+  showed as downloaded after a restart.
+- A long status or source name pushed the novel header's row off screen.
+- Closing a WebView left its other open windows running.
+- Opening an entry from the duplicates sheet left the sheet open over it.
+
+### Removed
+- Mullvad DNS over HTTPS, which Mullvad shut down; anyone using it goes back to no DNS over HTTPS.
 
 ## [v1.10.0] - 2026-12-07
 ### Added
