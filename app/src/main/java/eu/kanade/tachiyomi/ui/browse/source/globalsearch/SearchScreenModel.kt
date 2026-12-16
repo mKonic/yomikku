@@ -9,6 +9,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.util.ioCoroutineScope
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
+import exh.log.xLogE
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
@@ -57,6 +58,16 @@ abstract class SearchScreenModel(
     // Numbers the searches, so a batch from one that a newer search replaced is never written into its items
     @Volatile
     private var lastSearchId = 0
+
+    // The running search's results channel and the collector's not-yet-written batch, kept so a filter
+    // switch with the same query can drain queued results instead of refetching their sources
+    // (komikku-app/komikku#2093)
+    private var resultsChannel: Channel<Pair<Source, SearchItemResult>>? = null
+    private var resultsQuery: String? = null
+    private val drainLock = Any()
+
+    @Volatile
+    private var pendingBatch: Map<Source, SearchItemResult> = emptyMap()
 
     private val enabledLanguages = sourcePreferences.enabledLanguages().get()
     private val disabledSources = sourcePreferences.disabledSources().get()
@@ -193,17 +204,27 @@ abstract class SearchScreenModel(
         this.lastSourceFilter = sourceFilter
 
         searchJob?.cancel()
+        // Drain what the cancelled search produced but had not written yet, so those sources keep their
+        // results in the reuse map below instead of being fetched again
+        val drainedResults = if (sameQuery) drainQueuedResults() else emptyMap()
         val searchId = ++lastSearchId
         // Claim the state for this search now, not once its sources are loaded: a batch of the replaced search being
         // written at this moment then retries, sees the new ID and is dropped.
         mutableState.update { it.copy(searchId = searchId) }
+
+        // Created and published here, on the calling thread, so a drain can never pick up the previous
+        // search's channel (and its results) before this search's job gets to run
+        val results = Channel<Pair<Source, SearchItemResult>>(Channel.UNLIMITED)
+        resultsChannel = results
+        resultsQuery = query
+        pendingBatch = emptyMap()
 
         searchJob = ioCoroutineScope.launch {
             val sources = getSelectedSources()
 
             // Reuse previous results if possible
             if (sameQuery) {
-                val existingResults = state.value.items
+                val existingResults = state.value.items + drainedResults
                 updateItems(
                     sources
                         .associateWith { existingResults[it] ?: SearchItemResult.Loading }
@@ -220,7 +241,6 @@ abstract class SearchScreenModel(
             }
 
             // Sources hand their results to a single collector, which adds them to the state in batches
-            val results = Channel<Pair<Source, SearchItemResult>>(Channel.UNLIMITED)
             launch { collectResults(results, searchId) }
 
             sources.map { source ->
@@ -239,17 +259,37 @@ abstract class SearchScreenModel(
                             .distinctBy { it.url }
                             .let { networkToLocalManga(it) }
 
-                        if (isActive) {
-                            results.send(source to SearchItemResult.Success(titles))
+                        // Under drainLock with the active check, so a result cannot slip into the old channel after
+                        // a filter switch drained it
+                        synchronized(drainLock) {
+                            if (isActive) {
+                                results.trySend(source to SearchItemResult.Success(titles))
+                            }
                         }
-                    } catch (e: Exception) {
-                        if (isActive) {
-                            results.send(source to SearchItemResult.Error(e))
+                        // KMK -->
+                        // Throwable, not Exception: an Error from an extension (TODO(), a class missing from the app)
+                        // would fail the whole search and crash the app. A cancelled search sends nothing, as before.
+                    } catch (e: Throwable) {
+                        // Unlike a failed request, an Error is a bug in the extension or a mismatch with the app.
+                        // Only its message is shown, so log its stack trace, which the crash it used to cause kept.
+                        if (e is Error) {
+                            this@SearchScreenModel.xLogE(
+                                "Search failed in ${source.name} (${source.lang}, ${source.id})",
+                                e,
+                            )
+                        }
+                        // KMK <--
+                        synchronized(drainLock) {
+                            if (isActive) {
+                                results.trySend(source to SearchItemResult.Error(e))
+                            }
                         }
                     }
                 }
             }
                 .awaitAll()
+            // The closed channel stays in resultsChannel until the next search replaces it synchronously: its
+            // remaining entries are exactly what a filter switch drains
             results.close()
         }
     }
@@ -278,11 +318,43 @@ abstract class SearchScreenModel(
     private suspend fun collectResults(results: ReceiveChannel<Pair<Source, SearchItemResult>>, searchId: Int) {
         for ((source, result) in results) {
             val batch = mutableMapOf(source to result)
+            // Published as a snapshot per result, so a filter switch draining at any point in this loop sees
+            // every result already taken from the channel
+            var published = batch.toMap()
+            pendingBatch = published
             while (true) {
                 batch += results.tryReceive().getOrNull() ?: break
+                published = batch.toMap()
+                pendingBatch = published
             }
             putItems(batch, searchId)
+            // Only the collector that published this batch clears it: a newer collector may own it by now
+            if (pendingBatch === published) {
+                pendingBatch = emptyMap()
+            }
             delay(RESULTS_BATCH_INTERVAL)
+        }
+    }
+
+    /**
+     * Results the running search already produced but has not written to the state yet: the collector's
+     * pending batch plus everything still queued in its channel. Each queued result goes to exactly one
+     * consumer; anything the old collector still writes is dropped by its search-id check.
+     */
+    internal fun drainQueuedResults(): Map<Source, SearchItemResult> {
+        // Only results of the current query may be reused
+        if (resultsQuery != lastQuery) return emptyMap()
+        return synchronized(drainLock) {
+            val drained = pendingBatch.toMutableMap()
+            val channel = resultsChannel
+            if (channel != null) {
+                while (true) {
+                    val (source, result) = channel.tryReceive().getOrNull() ?: break
+                    drained[source] = result
+                }
+            }
+            pendingBatch = emptyMap()
+            drained
         }
     }
 

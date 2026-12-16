@@ -335,7 +335,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                                 it.manga.status.toInt() == SManga.CANCELLED ||
                                 it.manga.status.toInt() == 62
                             ) -> {
-                    // KMK <--
+                        // KMK <--
                         skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_completed))
                         false
                     }

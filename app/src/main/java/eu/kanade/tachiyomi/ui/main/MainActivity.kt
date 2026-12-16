@@ -492,7 +492,6 @@ class MainActivity : BaseActivity() {
                         if (!WhatsNewPending.isChecking) {
                             WhatsNewPending.isChecking = true
                             scope.launch {
-
                                 getReleaseNotes(
                                     context = context,
                                     onAvailableUpdate = { result ->
