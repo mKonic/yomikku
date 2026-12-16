@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="128dp"
-        android:height="128dp"
-        android:drawable="@drawable/ic_splash_mark"
-        android:gravity="center" />
-</layer-list>
+<!-- The system scales the splash icon to fill its icon area and masks everything outside the middle two thirds (a
+     192dp circle in 288dp, or the ROM's own shape). The inset keeps the ring at ~63% of the canvas, inside that mask. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_splash_mark"
+    android:inset="28dp" />
