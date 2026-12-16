@@ -8,4 +8,5 @@ val migrations: List<Migration>
         SetupLibraryUpdateMigration(),
         SetupSyncDataMigration(),
         SetupAppUpdateMigration(),
+        MullvadDohMigration(),
     )
