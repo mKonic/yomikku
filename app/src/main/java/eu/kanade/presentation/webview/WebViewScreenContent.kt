@@ -106,7 +106,11 @@ fun WebViewScreenContent(
 
     var isActive by remember { mutableStateOf(true) }
     DisposableEffect(Unit) {
-        onDispose { isActive = false }
+        onDispose {
+            isActive = false
+            // The WebView composable keeps the WebViews of open tabs, which would otherwise keep running
+            windowStack.items.forEach { it.webView?.destroy() }
+        }
     }
 
     // KMK: every window's WebView is destroyed on dispose once the renderer is gone
