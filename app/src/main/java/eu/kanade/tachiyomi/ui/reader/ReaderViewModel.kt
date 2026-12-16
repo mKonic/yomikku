@@ -654,11 +654,12 @@ class ReaderViewModel @JvmOverloads constructor(
         if (!state.value.speaking) return
         val current = state.value.chapter ?: return
         val next = state.value.nextChapter
+        // The chapter was heard to its end, so it counts as read whether or not reading goes on (LNReader #2382)
+        if (!incognitoMode) saveProgress(current, 1f, reachedEnd = true)
         if (next == null || !readerPreferences.speechContinue().get()) {
             stopSpeech()
             return
         }
-        if (!incognitoMode) saveProgress(current, 1f, reachedEnd = true)
         updateHistory()
         openChapter(next, startFraction = 0f, loaded = state.value.nextDocument, previousLoaded = state.value.document)
     }

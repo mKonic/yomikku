@@ -212,7 +212,8 @@ class ReaderSpeech(
                         ?: window.length
                     )
             }
-            pieces += start to text.substring(start, end).trimEnd()
+            val piece = speakable(text.substring(start, end)).trimEnd()
+            if (piece.isNotBlank()) pieces += start to piece
             start = end
         }
         return pieces
@@ -237,3 +238,15 @@ class ReaderSpeech(
         const val QUOTES = "\"'“”‘’「」『』"
     }
 }
+
+/**
+ * [text] with the decorative symbols engines read out one by one ("star", "black square", "left bracket") turned into
+ * spaces, so system-window and divider glyphs are skipped (LNReader #2065). Each symbol becomes one space, which keeps
+ * the text's offsets for highlighting. Words, prose punctuation, quotes, dashes, currency and maths stay.
+ */
+internal fun speakable(text: String): String {
+    if (text.none { it in DECORATIVE }) return text
+    return buildString(text.length) { text.forEach { append(if (it in DECORATIVE) ' ' else it) } }
+}
+
+private const val DECORATIVE = "*#~|_^`[]{}<>【】〔〕〖〗《》〈〉•·◆◇■□▪▫●○◎★☆▲△▼▽►◄▶◀♦♢♠♣♥♡※✦✧✪✱✲✳❖❀═─━│┃┏┓┗┛╔╗╚╝"
