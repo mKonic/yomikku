@@ -132,6 +132,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
+import tachiyomi.domain.release.model.Release
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -435,6 +436,20 @@ class MainActivity : BaseActivity() {
                 // Only on a real launch: this reaches the network, and without the guard every
                 // configuration change - a rotation, a theme switch - re-ran it (mihonapp/mihon#3708)
                 if (isLaunch) CheckForUpdates()
+                // KMK -->
+                LaunchedEffect(WhatsNewPending.release) {
+                    val release = WhatsNewPending.release ?: return@LaunchedEffect
+                    navigator.push(
+                        WhatsNewScreen(
+                            currentVersion = BuildConfig.VERSION_NAME,
+                            versionName = release.version,
+                            changelogInfo = release.info,
+                            releaseLink = release.releaseLink,
+                        ),
+                    )
+                    WhatsNewPending.release = null
+                }
+                // KMK <--
                 ShowOnboarding()
             }
 
@@ -455,7 +470,8 @@ class MainActivity : BaseActivity() {
                 0,
             )
             val previewCurrentVersion = BuildConfig.COMMIT_COUNT.toInt()
-            var isCheckingWhatsNew by remember { mutableStateOf(false) }
+            // The What's new lookup state lives in WhatsNewPending: the lookup runs on Migrator.scope and outlives
+            // this activity, so its callbacks must not write composition state of the activity that started it
             // KMK <--
 
             var showChangelog by remember {
@@ -473,23 +489,19 @@ class MainActivity : BaseActivity() {
                     onDismissRequest = { showChangelog = false },
                     onOpenWhatsNew = {
                         showChangelog = false
-                        if (!isCheckingWhatsNew) {
+                        if (!WhatsNewPending.isChecking) {
+                            WhatsNewPending.isChecking = true
                             scope.launch {
-                                isCheckingWhatsNew = true
 
                                 getReleaseNotes(
                                     context = context,
                                     onAvailableUpdate = { result ->
-                                        val whatsNewScreen = WhatsNewScreen(
-                                            currentVersion = BuildConfig.VERSION_NAME,
-                                            versionName = result.release.version,
-                                            changelogInfo = result.release.info,
-                                            releaseLink = result.release.releaseLink,
-                                        )
-                                        navigator?.push(whatsNewScreen)
+                                        // Pushed by the current navigator: the activity that started the
+                                        // lookup may have been recreated since
+                                        WhatsNewPending.release = result.release
                                     },
                                     onFinish = {
-                                        isCheckingWhatsNew = false
+                                        WhatsNewPending.isChecking = false
                                     },
                                 )
                             }
@@ -813,6 +825,18 @@ class MainActivity : BaseActivity() {
 
 // KMK: process wide, so it survives the activity but not the app being started again
 private var checkedForUpdatesThisLaunch = false
+
+// KMK -->
+/**
+ * What's new lookup state that outlives activity instances (komikku-app/komikku#2092). The lookup runs on
+ * `Migrator.scope`, so its callbacks can fire after the activity that started it was recreated; the current
+ * composition observes the result here and pushes it.
+ */
+private object WhatsNewPending {
+    var isChecking by mutableStateOf(false)
+    var release by mutableStateOf<Release?>(null)
+}
+// KMK <--
 
 // Splash screen
 private const val SPLASH_MIN_DURATION = 500 // ms
