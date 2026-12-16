@@ -12,8 +12,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Fixed
-- The splash screen showed the icon too large, its ring clipped into a polygon on some phones and to a thin sliver
-  on others; the whole round icon now fits.
+- The splash screen shows the logo on its own again; the ringed icon was clipped into a polygon on some phones and
+  to a thin sliver on others.
 
 ## [v1.11.0] - 2026-12-17
 ### Changed
