@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v1.11.1] - 2026-12-18
 ### Fixed
 - The splash screen shows the logo on its own again; the ringed icon was clipped into a polygon on some phones and
   to a thin sliver on others.
