@@ -238,6 +238,16 @@ class LocalSource(
                     writer = author?.let { ComicInfo.Writer(it) },
                     penciller = artist?.let { ComicInfo.Penciller(it) },
                     genre = genre?.let { ComicInfo.Genre(it) },
+                    // KMK -->
+                    // Reading the file merges these into the artist and the genres, so an edited or removed one
+                    // would come back on the next refresh
+                    inker = null,
+                    colorist = null,
+                    letterer = null,
+                    coverArtist = null,
+                    tags = null,
+                    categories = null,
+                    // KMK <--
                     publishingStatus = ComicInfo.PublishingStatusTachiyomi(
                         ComicInfoPublishingStatus.toComicInfoValue(status.toLong()),
                     ),
