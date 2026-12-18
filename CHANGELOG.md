@@ -14,6 +14,14 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Fixed
 - The splash screen shows the logo on its own again; the ringed icon was clipped into a polygon on some phones and
   to a thin sliver on others.
+- The entry screen's cover-based theme follows the cover as soon as it loads, and wide covers get their wide layout.
+  Covers of Local source entries colour the theme too.
+- Google Drive sync could miss the file it had uploaded and keep adding new ones, or upload over other devices'
+  changes when looking it up failed.
+- Library entries restored from old backups were left out of sync.
+- A library search that hides the open category returns to it once the search is cleared.
+- The update errors notification goes away once every failed title has updated.
+- Editing a Local source entry's artist or genres could bring the old ones back on the next refresh.
 
 ## [v1.11.0] - 2026-12-17
 ### Changed
