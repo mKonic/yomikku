@@ -123,7 +123,7 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
                 GZIPInputStream(inputStream).use { gzipInputStream ->
                     val byteArray = gzipInputStream.readBytes()
                     val backup = protoBuf.decodeFromByteArray(Backup.serializer(), byteArray)
-                    val deviceId = fileList[0].appProperties["deviceId"] ?: ""
+                    val deviceId = fileList[0].appProperties?.get("deviceId").orEmpty()
                     return SyncData(deviceId = deviceId, backup = backup)
                 }
             }
@@ -187,23 +187,24 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
     }
 
     private fun getAppDataFileList(drive: Drive): MutableList<File> {
-        try {
-            // Search for the existing file by name in the appData folder
-            val query = "mimeType='application/x-gzip' and name = '$remoteFileName'"
-            val fileList = drive.files()
-                .list()
-                .setSpaces("appDataFolder")
-                .setQ(query)
-                .setFields("files(id, name, createdTime, appProperties)")
-                .execute()
-                .files
-            logcat { "AppData folder file list: $fileList" }
+        // KMK -->
+        // By name alone: Drive may keep the type it was uploaded with or detect gzip, and a missed file gets
+        // uploaded again next to the old one. Newest first, for accounts that already have several.
+        // A failed lookup is thrown: taken for "no file", it would upload over the other devices' changes.
+        val fileList = drive.files()
+            .list()
+            .setSpaces("appDataFolder")
+            .setQ("name = '$remoteFileName'")
+            .setOrderBy("modifiedTime desc")
+            .setFields("files(id, name, createdTime, appProperties)")
+            .execute()
+            .files
+            .orEmpty()
+            .toMutableList()
+        logcat { "AppData folder file list: $fileList" }
 
-            return fileList
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, throwable = e) { "Error no sync data found in appData folder" }
-            return mutableListOf()
-        }
+        return fileList
+        // KMK <--
     }
 
     suspend fun deleteSyncDataFromGoogleDrive(): DeleteSyncDataStatus {
