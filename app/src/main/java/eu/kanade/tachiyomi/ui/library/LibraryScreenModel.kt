@@ -1181,17 +1181,20 @@ class LibraryScreenModel(
     }
 
     fun updateActiveCategoryIndex(index: Int) {
-        val newIndex = mutableState.updateAndGet { state ->
+        val newState = mutableState.updateAndGet { state ->
             state.copy(
                 activeCategoryIndex = index,
                 // KMK -->
-                activeCategoryId = state.displayedCategories.getOrNull(index)?.id,
+                activeCategoryId = state.categoryIdToKeepAt(index),
                 // KMK <--
             )
         }
-            .coercedActiveCategoryIndex
 
-        libraryPreferences.lastUsedCategory().set(newIndex)
+        // KMK -->
+        // The index counts the categories shown, so a search's would open another category on the next start
+        if (!newState.searchQuery.isNullOrBlank()) return
+        // KMK <--
+        libraryPreferences.lastUsedCategory().set(newState.coercedActiveCategoryIndex)
     }
 
     fun openChangeCategoryDialog() {
@@ -1436,6 +1439,17 @@ class LibraryScreenModel(
             )
 
         val activeCategory: Category? = displayedCategories.getOrNull(coercedActiveCategoryIndex)
+
+        // KMK -->
+        /**
+         * The id to remember as the active category when the page at [index] shows. A search hides categories
+         * without results: the one it hid is kept, to return to it once it shows again.
+         */
+        fun categoryIdToKeepAt(index: Int): Long? {
+            val hiddenBySearch = !searchQuery.isNullOrBlank() && displayedCategories.none { it.id == activeCategoryId }
+            return activeCategoryId?.takeIf { hiddenBySearch } ?: displayedCategories.getOrNull(index)?.id
+        }
+        // KMK <--
 
         // KMK -->
         /**
