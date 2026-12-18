@@ -1,0 +1,7 @@
+-- KMK -->
+-- Backups from before favorite_modified_at restored library entries without one, and sync only takes entries that
+-- have it. The time they were added (milliseconds) is older than any real change on another device.
+UPDATE mangas
+SET favorite_modified_at = date_added / 1000
+WHERE favorite = 1 AND favorite_modified_at IS NULL;
+-- KMK <--
