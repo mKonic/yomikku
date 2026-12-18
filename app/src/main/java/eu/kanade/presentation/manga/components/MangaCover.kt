@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_BIG
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_MEDIUM
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_NORMAL
@@ -143,9 +144,10 @@ enum class MangaCover(val ratio: Float) {
             onSuccess = { result ->
                 succeed = true
                 if (onCoverLoaded != null) {
-                    when (data) {
-                        is Manga -> onCoverLoaded(data.asMangaCover(), result)
-                        is DomainMangaCover -> onCoverLoaded(data, result)
+                    // The manga screen wraps its cover in a request for the crossfade
+                    when (val model = (data as? ImageRequest)?.data ?: data) {
+                        is Manga -> onCoverLoaded(model.asMangaCover(), result)
+                        is DomainMangaCover -> onCoverLoaded(model, result)
                     }
                 }
             },

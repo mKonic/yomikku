@@ -372,14 +372,8 @@ class MangaScreenModel(
     /**
      * Get the color of the manga cover by loading cover with ImageRequest directly from network.
      */
-    fun setPaletteColor(model: Any) {
-        if (model is ImageRequest && model.defined.sizeResolver != null) return
-
-        val imageRequestBuilder = if (model is ImageRequest) {
-            model.newBuilder()
-        } else {
-            ImageRequest.Builder(context).data(model)
-        }
+    fun setPaletteColor(mangaCover: MangaCover) {
+        val imageRequestBuilder = ImageRequest.Builder(context).data(mangaCover)
             .allowHardware(false)
 
         val generatePalette: (Image) -> Unit = { image ->
@@ -388,10 +382,10 @@ class MangaScreenModel(
                 Palette.from(bitmap).generate {
                     screenModelScope.launchIO {
                         if (it == null) return@launchIO
-                        val mangaCover = when (model) {
-                            is Manga -> model.asMangaCover()
-                            is MangaCover -> model
-                            else -> return@launchIO
+                        // The cover can be replaced while this one loads
+                        val current = successState?.manga?.asMangaCover() ?: return@launchIO
+                        if (current.url != mangaCover.url || current.lastModified != mangaCover.lastModified) {
+                            return@launchIO
                         }
                         if (mangaCover.isMangaFavorite) {
                             it.dominantSwatch?.let { swatch ->
