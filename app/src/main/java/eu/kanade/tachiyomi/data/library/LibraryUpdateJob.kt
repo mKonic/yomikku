@@ -75,6 +75,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_C
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_READ
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_OUTSIDE_RELEASE_PERIOD
 import tachiyomi.domain.libraryUpdateError.interactor.DeleteLibraryUpdateErrors
+import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrors
 import tachiyomi.domain.libraryUpdateError.interactor.InsertLibraryUpdateErrors
 import tachiyomi.domain.libraryUpdateError.model.LibraryUpdateError
 import tachiyomi.domain.libraryUpdateErrorMessage.interactor.InsertLibraryUpdateErrorMessages
@@ -128,6 +129,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     // KMK -->
     private val libraryUpdateStatus: LibraryUpdateStatus = Injekt.get()
     private val deleteLibraryUpdateErrors: DeleteLibraryUpdateErrors = Injekt.get()
+    private val getLibraryUpdateErrors: GetLibraryUpdateErrors = Injekt.get()
     private val insertLibraryUpdateErrors: InsertLibraryUpdateErrors = Injekt.get()
     private val insertLibraryUpdateErrorMessages: InsertLibraryUpdateErrorMessages = Injekt.get()
     // KMK <--
@@ -486,6 +488,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             notifier.showUpdateErrorNotification(
                 failedUpdates.size,
             )
+            // KMK -->
+        } else if (getLibraryUpdateErrors.await().isEmpty()) {
+            // Every title that failed before has updated since
+            notifier.cancelUpdateErrorNotification()
+            // KMK <--
         }
     }
 
