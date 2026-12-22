@@ -246,7 +246,23 @@ class ReaderSpeech(
  */
 internal fun speakable(text: String): String {
     if (text.none { it in DECORATIVE }) return text
-    return buildString(text.length) { text.forEach { append(if (it in DECORATIVE) ' ' else it) } }
+    val spoken = text.toCharArray()
+    // Angle brackets around a label are decoration, but in HP<30% or 1 < 2 they are operators.
+    if ('<' in text && '>' in text) {
+        for (match in ANGLE_LABEL.findAll(text)) {
+            val label = match.groups[1]!!.range
+            spoken.fill(' ', match.range.first, label.first)
+            spoken.fill(' ', label.last + 1, match.range.last + 1)
+        }
+    }
+    text.forEachIndexed { index, c ->
+        if (c == '*' && text.getOrNull(index - 1)?.isDigit() == true && text.getOrNull(index + 1)?.isDigit() == true) {
+            return@forEachIndexed
+        }
+        if (c in DECORATIVE && c != '<' && c != '>') spoken[index] = ' '
+    }
+    return spoken.concatToString()
 }
 
+private val ANGLE_LABEL = Regex("""(?<![\p{L}\p{N}<])<+([^<>]*[^\s<>])>+(?![\p{L}\p{N}>])""")
 private const val DECORATIVE = "*#~|_^`[]{}<>【】〔〕〖〗《》〈〉•·◆◇■□▪▫●○◎★☆▲△▼▽►◄▶◀♦♢♠♣♥♡※✦✧✪✱✲✳❖❀═─━│┃┏┓┗┛╔╗╚╝"

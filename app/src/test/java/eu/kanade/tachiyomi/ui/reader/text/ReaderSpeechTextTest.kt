@@ -17,4 +17,9 @@ class ReaderSpeechTextTest {
         val text = "\"Wait...\" she said - it cost \$5 (or 3+4=7%)? Yes!"
         speakable(text) shouldBe text
     }
+
+    @Test
+    fun `speech keeps operators and removes only the label wrapper without moving highlights`() {
+        speakable("<<Skill>> HP<30%, 1 < 2 and 3 > 2, 3*4") shouldBe "  Skill   HP<30%, 1 < 2 and 3 > 2, 3*4"
+    }
 }
