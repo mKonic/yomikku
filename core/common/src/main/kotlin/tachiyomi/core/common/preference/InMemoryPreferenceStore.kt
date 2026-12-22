@@ -49,7 +49,8 @@ class InMemoryPreferenceStore(
     }
 
     override fun getStringSet(key: String, defaultValue: Set<String>): Preference<Set<String>> {
-        TODO("Not yet implemented")
+        val data = preferences[key]?.get() as? Set<*>
+        return InMemoryPreference(key, data?.filterIsInstanceTo(linkedSetOf<String>()), defaultValue)
     }
 
     @Suppress("UNCHECKED_CAST")
