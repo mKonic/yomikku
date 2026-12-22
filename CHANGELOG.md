@@ -12,6 +12,20 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+
+- Library updates can show progress as a Live Update on Android 16.
+
+### Changed
+
+- Migrating custom entry info now copies edited details as well as the cover.
+
+### Fixed
+
+- Restoring a backup keeps the date added when an entry is already on the device.
+- Sync includes entries added directly to the library and repairs old refresh times that could override a library change.
+- Read aloud keeps comparison and multiplication signs in expressions such as `HP<30%` and `3*4`.
+
 ## [v1.11.1] - 2026-12-18
 ### Fixed
 - The splash screen shows the logo on its own again; the ringed icon was clipped into a polygon on some phones and
