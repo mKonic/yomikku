@@ -422,7 +422,7 @@ class SyncManager(
         nonFavorites.forEach { nonFavorite ->
             val key = Pair(nonFavorite.source, nonFavorite.url)
             localMangaMap[key]?.let { localManga ->
-                if (localManga.favorite != nonFavorite.favorite) {
+                if (localManga.favorite && nonFavorite.favoriteModifiedAt != null) {
                     val updatedManga = localManga.copy(favorite = nonFavorite.favorite)
                     mangaRestorer.updateManga(updatedManga)
                     // KMK -->

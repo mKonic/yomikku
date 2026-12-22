@@ -1,0 +1,21 @@
+-- KMK -->
+-- Before migration 48 even a library refresh stamped a library change, and opening
+-- a non-library entry could send a removal. Only repair stamps predating the fix
+-- (2026-11-28 UTC); later ones may be real, unsynced changes, including removals.
+UPDATE mangas
+SET favorite_modified_at = min(date_added / 1000, CAST(strftime('%s', 'now') AS INTEGER))
+WHERE favorite = 1 AND (favorite_modified_at IS NULL OR
+    (date_added > 0 AND (favorite_modified_at < 1795845935 OR favorite_modified_at > CAST(strftime('%s', 'now') AS INTEGER))));
+
+UPDATE mangas SET favorite_modified_at = NULL
+WHERE favorite = 0 AND favorite_modified_at < 1795845935;
+
+CREATE TRIGGER insert_favorite_modified_at_mangas
+AFTER INSERT ON mangas
+WHEN new.favorite = 1 AND new.favorite_modified_at IS NULL
+BEGIN
+  UPDATE mangas
+  SET favorite_modified_at = min(new.date_added / 1000, CAST(strftime('%s', 'now') AS INTEGER))
+  WHERE _id = new._id;
+END;
+-- KMK <--

@@ -78,7 +78,8 @@ class MangaRestorer(
                     db.favoriteModifiedAt?.takeIf { db.favorite == isFavorite }?.let { add(it) }
                 }
             }.maxOrNull()
-                ?: (manga.dateAdded / 1000L).takeIf { isFavorite && manga.dateAdded > 0L }
+                ?: (restoredManga.dateAdded / 1000L).coerceAtMost(System.currentTimeMillis() / 1000L)
+                    .takeIf { isFavorite && restoredManga.dateAdded > 0L }
             if (ts != null) {
                 mangasQueries.setFavoriteModifiedAt(ts, restoredManga.id)
             }
@@ -119,6 +120,9 @@ class MangaRestorer(
     private fun Manga.copyFrom(newer: Manga): Manga {
         return this.copy(
             favorite = this.favorite || newer.favorite,
+            // KMK -->
+            dateAdded = restoredDateAdded(this, newer),
+            // KMK <--
             // SY -->
             // The source's own values, not the customised ones the plain getters return, or a custom title never
             // lands and sync keeps finding the entry changed.
@@ -564,3 +568,10 @@ class MangaRestorer(
         }
     }
 }
+
+// KMK -->
+/** Keep the base date unless only the other side has a usable library date. */
+internal fun restoredDateAdded(base: Manga, newer: Manga): Long {
+    return if (newer.favorite && (!base.favorite || base.dateAdded == 0L)) newer.dateAdded else base.dateAdded
+}
+// KMK <--

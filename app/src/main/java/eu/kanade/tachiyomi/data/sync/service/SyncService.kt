@@ -172,7 +172,8 @@ abstract class SyncService(
                     } else {
                         local to localCategoriesMapByOrder
                     }
-                    if ((other.favoriteModifiedAt ?: 0L) > (merged.favoriteModifiedAt ?: 0L)) {
+                    // Zero is a library entry with an unknown date added. Null carries no library state at all.
+                    if ((other.favoriteModifiedAt ?: Long.MIN_VALUE) > (merged.favoriteModifiedAt ?: Long.MIN_VALUE)) {
                         logcat(LogPriority.DEBUG, logTag) {
                             "Taking the library state of ${merged.title} from the side that changed it last."
                         }

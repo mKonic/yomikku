@@ -91,4 +91,12 @@ class SyncServiceMergeTest {
 
         mergedManga(local, remote).favorite shouldBe false
     }
+
+    @Test
+    fun `an undated library entry beats a newer copy without any library state`() {
+        val local = manga(favorite = true, version = 3, favoriteModifiedAt = 0)
+        val remote = manga(favorite = false, version = 5, favoriteModifiedAt = null)
+
+        mergedManga(local, remote).favorite shouldBe true
+    }
 }
