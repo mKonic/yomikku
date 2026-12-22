@@ -142,7 +142,7 @@ private class MigrateDialogScreenModel(
                     // KMK -->
                     MigrationFlag.TRACK -> true
                     // KMK <--
-                    MigrationFlag.CUSTOM_COVER -> current.hasCustomCover(coverCache)
+                    MigrationFlag.CUSTOM_INFO -> current.customMangaInfo != null || current.hasCustomCover(coverCache)
                     MigrationFlag.NOTES -> current.notes.isNotBlank()
                     MigrationFlag.REMOVE_DOWNLOAD -> downloadManager.getDownloadCount(current) > 0
                     // KMK -->

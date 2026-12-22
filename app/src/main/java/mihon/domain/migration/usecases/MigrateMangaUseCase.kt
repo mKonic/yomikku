@@ -19,6 +19,7 @@ import tachiyomi.domain.chapter.model.toChapterUpdate
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.model.HistoryUpdate
+import tachiyomi.domain.manga.interactor.SetCustomMangaInfo
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.source.service.SourceManager
@@ -43,6 +44,7 @@ class MigrateMangaUseCase(
     // KMK -->
     private val getHistory: GetHistory,
     private val upsertHistory: UpsertHistory,
+    private val setCustomMangaInfo: SetCustomMangaInfo,
     // KMK <--
 ) {
     private val enhancedServices by lazy { trackerManager.trackers.filterIsInstance<EnhancedTracker>() }
@@ -174,10 +176,16 @@ class MigrateMangaUseCase(
                 downloadManager.deleteManga(current, currentSource)
             }
 
-            // Update custom cover (recheck if custom cover exists)
-            if (MigrationFlag.CUSTOM_COVER in flags && current.hasCustomCover()) {
-                coverCache.setCustomCoverToCache(target, coverCache.getCustomCoverFile(current.id).inputStream())
+            // SY -->
+            if (MigrationFlag.CUSTOM_INFO in flags) {
+                if (current.hasCustomCover(coverCache)) {
+                    coverCache.getCustomCoverFile(current.id).inputStream().use {
+                        coverCache.setCustomCoverToCache(target, it)
+                    }
+                }
+                current.customMangaInfo?.let { setCustomMangaInfo.set(it.copy(id = target.id)) }
             }
+            // SY <--
 
             val currentMangaUpdate = MangaUpdate(
                 id = current.id,

@@ -50,7 +50,7 @@ data class Manga(
 
     // SY -->
     /* KMK --> */ @Transient /* KMK <-- */
-    private val customMangaInfo = if (favorite) {
+    val customMangaInfo = if (favorite) {
         getCustomMangaInfo.get(id)
     } else {
         null
