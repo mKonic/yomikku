@@ -53,7 +53,7 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp" }
 subsamplingscaleimageview = "com.github.mihonapp:subsampling-scale-image-view:72a0537151"
 # KMK --> one decoder for everything, the one Mihon ships: the old com.github.tachiyomiorg:image-decoder shipped a
 # 4 KB-aligned libimagedecoder.so, which cannot be loaded on a 16 KB-page device
-image-decoder = "ca.mpreg:imagedecoder:18"
+image-decoder = "ca.mpreg:imagedecoder:19"
 kim = "de.stefan-oltmann:kim:0.40.0"
 
 natural-comparator = "com.github.gpanther:java-nat-sort:natural-comparator-1.1"
