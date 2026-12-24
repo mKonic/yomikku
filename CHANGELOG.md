@@ -25,6 +25,12 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Restoring a backup keeps the date added when an entry is already on the device.
 - Sync includes entries added directly to the library and repairs old refresh times that could override a library change.
 - Read aloud keeps comparison and multiplication signs in expressions such as `HP<30%` and `3*4`.
+- Sites opened in WebView no longer see a phone when a source, or the default user agent setting, asks for a computer or
+  a tablet.
+
+### Other
+
+- Updated the image decoder and its libraries. JPEG XL images use a new decoder.
 
 ## [v1.11.1] - 2026-12-18
 ### Fixed
