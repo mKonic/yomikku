@@ -97,7 +97,7 @@ class ImageSaver(
 
         try {
             data().use { input ->
-                context.contentResolver.openOutputStream(picture, "w").use { output ->
+                context.contentResolver.openOutputStream(picture, "wt").use { output ->
                     input.copyTo(output!!)
                 }
             }

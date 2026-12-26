@@ -106,7 +106,7 @@ class EpubExportJob(private val context: Context, params: WorkerParameters) : Co
             file.openInputStream()?.bufferedReader()?.use { it.readText() }?.let { EpubWriter.Chapter(chapter.name, it) }
         }
         var written = 0
-        context.contentResolver.openOutputStream(uri)?.use { out ->
+        context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
             writer.write(chapters, out) { done ->
                 written = done
                 showProgress(done, files.size)

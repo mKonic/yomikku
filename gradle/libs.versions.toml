@@ -24,7 +24,7 @@ okhttp-logging = { module = "com.squareup.okhttp3:logging-interceptor", version.
 okhttp-brotli = { module = "com.squareup.okhttp3:okhttp-brotli", version.ref = "okhttp_version" }
 okhttp-dnsoverhttps = { module = "com.squareup.okhttp3:okhttp-dnsoverhttps", version.ref = "okhttp_version" }
 okhttp-zstd = { module = "com.squareup.okhttp3:okhttp-zstd", version.ref = "okhttp_version" }
-okio = "com.squareup.okio:okio:3.18.2"
+okio = "com.squareup.okio:okio:3.19.0"
 
 conscrypt-android = "org.conscrypt:conscrypt-android:2.7.0"
 
@@ -33,7 +33,7 @@ jsoup = "org.jsoup:jsoup:1.23.2"
 volition = { module = "dev.mkonic:volition", version = "0.4.0" }
 
 disklrucache = "com.jakewharton:disklrucache:2.0.2"
-unifile = "com.github.komikku-app:UniFile:084a54140a"
+unifile = "com.github.komikku-app:UniFile:531a4e1a9d"
 libarchive = "me.zhanghai.android.libarchive:library:1.1.6"
 
 sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "sqlite" }
@@ -96,7 +96,7 @@ sqldelight-dialects-sql = { module = "app.cash.sqldelight:sqlite-3-38-dialect", 
 
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
-kotest-assertions = "io.kotest:kotest-assertions-core:6.2.5"
+kotest-assertions = "io.kotest:kotest-assertions-core:6.3.0"
 mockk = "io.mockk:mockk:1.14.11"
 
 voyager-navigator = { module = "cafe.adriel.voyager:voyager-navigator", version.ref = "voyager" }

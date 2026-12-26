@@ -54,25 +54,19 @@ class LocalCoverManager(
 
         targetFile!!
 
-        inputStream.use { input ->
-            // SY -->
-            if (encrypted) {
-                ZipWriter(context, targetFile, encrypt = true).use { writer ->
-                    writer.write(inputStream.readBytes(), DEFAULT_COVER_NAME)
-                }
-                DiskUtil.createNoMediaFile(directory, context)
-
-                manga.thumbnail_url = targetFile.uri.toString()
-                return targetFile
-            } else {
-                // SY <--
-                targetFile.openOutputStream().use { output ->
-                    input.copyTo(output)
-                }
-                DiskUtil.createNoMediaFile(directory, context)
-                manga.thumbnail_url = targetFile.uri.toString()
-                return targetFile
+        // The selected image may be the cover itself. Read it before opening the output truncates it.
+        val image = inputStream.use { it.readBytes() }
+        // SY -->
+        if (encrypted) {
+            ZipWriter(context, targetFile, encrypt = true).use { writer ->
+                writer.write(image, DEFAULT_COVER_NAME)
             }
+        } else {
+            // SY <--
+            targetFile.openOutputStream().use { it.write(image) }
         }
+        DiskUtil.createNoMediaFile(directory, context)
+        manga.thumbnail_url = targetFile.uri.toString()
+        return targetFile
     }
 }
