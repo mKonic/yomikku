@@ -65,6 +65,8 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.Date
 import kotlin.math.roundToLong
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * Reading state for one novel: which chapter is open, its text, and how far into it the reader is.
@@ -121,7 +123,7 @@ class ReaderViewModel @JvmOverloads constructor(
     private var saveJob: Job? = null
     private var preloadedChapterId: Long? = null
 
-    private var readStartTime: Long? = null
+    private var readStartTime: TimeMark? = null
 
     /** Made the first time the reader reads aloud, as starting the engine takes a moment and most never do. */
     private var speech: ReaderSpeech? = null
@@ -239,7 +241,7 @@ class ReaderViewModel @JvmOverloads constructor(
                 // Reading aloud carries on into whichever chapter opens.
                 if (state.value.speaking) speakFrom(document, startFraction)
                 recordChapterOpened(chapter)
-                readStartTime = System.currentTimeMillis()
+                readStartTime = TimeSource.Monotonic.markNow()
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
                 logcat(LogPriority.ERROR, e) { "Failed to load chapter ${chapter.url}" }
@@ -557,7 +559,7 @@ class ReaderViewModel @JvmOverloads constructor(
         if (incognitoMode) return
         val chapter = state.value.chapter ?: return
         val end = Date()
-        val duration = readStartTime?.let { end.time - it } ?: 0L
+        val duration = readStartTime?.elapsedNow()?.inWholeMilliseconds ?: 0L
         readStartTime = null
         withNonCancellableContext {
             upsertHistory.await(HistoryUpdate(chapter.id, end, duration))
@@ -565,7 +567,7 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     fun restartReadTimer() {
-        readStartTime = System.currentTimeMillis()
+        readStartTime = TimeSource.Monotonic.markNow()
     }
 
     fun onActivityFinish() {
