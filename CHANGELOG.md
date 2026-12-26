@@ -14,14 +14,25 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Added
 
+- Kitsu start and finish dates now include the time.
 - Library updates can show progress as a Live Update on Android 16.
 
 ### Changed
 
 - Migrating custom entry info now copies edited details as well as the cover.
 
+### Improved
+
+- Startup reads each private extension's manifest only once.
+
 ### Fixed
 
+- Reading offline keeps the original tracking dates. Starting on a later chapter and marking an entry Completed fill in
+  missing dates without replacing dates you chose. Removing a date on MyAnimeList clears it in the app too.
+- Expected updates and tracker dates keep their calendar day across time zones. Tomorrow's releases no longer show as due today.
+- Changing the device clock no longer changes reading time or delays the app lock.
+- Local EPUBs use the publication date when the book gives a date without a time or a timestamp in UTC.
+- Replacing an export or image no longer leaves the end of the old file behind. Reopening the app keeps the day's log.
 - Restoring a backup keeps the date added when an entry is already on the device.
 - Sync includes entries added directly to the library and repairs old refresh times that could override a library change.
 - Read aloud keeps comparison and multiplication signs in expressions such as `HP<30%` and `3*4`.
