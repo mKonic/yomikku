@@ -28,6 +28,13 @@ class FetchIntervalTest {
     private val fetchInterval = FetchInterval(mockk())
 
     @Test
+    fun `the update window includes tomorrow across the end of daylight saving`() {
+        val now = ZonedDateTime.parse("2026-11-01T00:00:00-07:00[America/Los_Angeles]")
+        val today = now.toLocalDate().toEpochDay()
+        fetchInterval.getWindow(now) shouldBe ((today - 1) to (today + 1))
+    }
+
+    @Test
     fun `returns default interval of 7 days when not enough distinct days`() {
         val chaptersWithUploadDate = (1..50).map {
             chapterWithTime(chapter, 1.days)

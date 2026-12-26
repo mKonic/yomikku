@@ -31,7 +31,7 @@ import tachiyomi.presentation.core.components.WheelTextPicker
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import java.time.Instant
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.absoluteValue
 
@@ -126,7 +126,7 @@ fun ClearMangaDialog(
 @Composable
 fun SetIntervalDialog(
     interval: Int,
-    nextUpdate: Instant?,
+    nextUpdate: LocalDate?,
     onDismissRequest: () -> Unit,
     onValueChanged: ((Int) -> Unit)? = null,
 ) {
@@ -134,7 +134,7 @@ fun SetIntervalDialog(
 
     val nextUpdateDays = remember(nextUpdate) {
         return@remember if (nextUpdate != null) {
-            val now = Instant.now()
+            val now = LocalDate.now()
             now.until(nextUpdate, ChronoUnit.DAYS).toInt().coerceAtLeast(0)
         } else {
             null

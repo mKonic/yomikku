@@ -24,7 +24,7 @@ class FetchInterval(
             zone = dateTime.zone,
         )
         val currentWindow = if (window.first == 0L && window.second == 0L) {
-            getWindow(ZonedDateTime.now())
+            getWindow(dateTime)
         } else {
             window
         }
@@ -34,10 +34,8 @@ class FetchInterval(
     }
 
     fun getWindow(dateTime: ZonedDateTime): Pair<Long, Long> {
-        val today = dateTime.toLocalDate().atStartOfDay(dateTime.zone)
-        val lowerBound = today.minusDays(GRACE_PERIOD)
-        val upperBound = today.plusDays(GRACE_PERIOD)
-        return Pair(lowerBound.toEpochSecond() * 1000, upperBound.toEpochSecond() * 1000 - 1)
+        val today = dateTime.toLocalDate().toEpochDay()
+        return (today - GRACE_PERIOD) to (today + GRACE_PERIOD)
     }
 
     internal fun calculateInterval(chapters: List<Chapter>, zone: ZoneId): Int {
@@ -90,22 +88,22 @@ class FetchInterval(
         dateTime: ZonedDateTime,
         window: Pair<Long, Long>,
     ): Long {
-        if (manga.nextUpdate in window.first.rangeTo(window.second + 1)) {
+        if (manga.nextUpdate in window.first..window.second) {
             return manga.nextUpdate
         }
 
-        val latestDate = ZonedDateTime.ofInstant(
-            if (manga.lastUpdate > 0) Instant.ofEpochMilli(manga.lastUpdate) else Instant.now(),
-            dateTime.zone,
-        )
-            .toLocalDate()
-            .atStartOfDay()
-        val timeSinceLatest = ChronoUnit.DAYS.between(latestDate, dateTime).toInt()
+        val today = dateTime.toLocalDate()
+        val latestDate = if (manga.lastUpdate > 0) {
+            Instant.ofEpochMilli(manga.lastUpdate).atZone(dateTime.zone).toLocalDate()
+        } else {
+            today
+        }
+        val timeSinceLatest = ChronoUnit.DAYS.between(latestDate, today).toInt()
         val cycle = timeSinceLatest.floorDiv(
             interval.absoluteValue.takeIf { interval < 0 }
                 ?: increaseInterval(interval, timeSinceLatest, increaseWhenOver = 10),
         )
-        return latestDate.plusDays((cycle + 1) * interval.absoluteValue.toLong()).toEpochSecond(dateTime.offset) * 1000
+        return latestDate.plusDays((cycle + 1) * interval.absoluteValue.toLong()).toEpochDay()
     }
 
     private fun increaseInterval(delta: Int, timeSinceLatest: Int, increaseWhenOver: Int): Int {

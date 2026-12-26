@@ -30,8 +30,8 @@ object TrackMapper {
         status = status,
         score = score,
         remoteUrl = remoteUrl,
-        startDate = startDate,
-        finishDate = finishDate,
+        startDate = TrackDates.load(syncId, startDate),
+        finishDate = TrackDates.load(syncId, finishDate),
         private = private,
     )
 }

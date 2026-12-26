@@ -14,7 +14,6 @@ import tachiyomi.domain.manga.repository.MangaRepository
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.time.LocalDate
-import java.time.ZoneId
 
 class GetUpcomingManga(
     private val mangaRepository: MangaRepository,
@@ -50,7 +49,7 @@ class GetUpcomingManga(
         }
 
         val restrictions = libraryPreferences.autoUpdateMangaRestrictions().get()
-        val today = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toEpochSecond() * 1000
+        val today = LocalDate.now().toEpochDay()
 
         return listToUpdate
             .distinctBy { it.manga.id }

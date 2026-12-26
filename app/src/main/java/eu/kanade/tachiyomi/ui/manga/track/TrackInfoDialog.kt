@@ -17,7 +17,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,8 +56,6 @@ import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
-import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
-import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
@@ -92,9 +89,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 data class TrackInfoDialogHomeScreen(
     private val mangaId: Long,
@@ -523,59 +517,6 @@ private data class TrackDateSelectorScreen(
     private val start: Boolean,
 ) : Screen() {
 
-    // Stored dates are local time, and the picker compares in UTC; without converting, a positive
-    // offset shifted the stored date a day and blocked valid picks.
-    private fun Long.storedDateInUtc(): LocalDate =
-        Instant.ofEpochMilli(convertEpochMillisZone(ZoneOffset.systemDefault(), ZoneOffset.UTC))
-            .toLocalDate(ZoneOffset.UTC)
-
-    @Transient
-    private val selectableDates = object : SelectableDates {
-        override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-            val targetDate = Instant.ofEpochMilli(utcTimeMillis).toLocalDate(ZoneOffset.UTC)
-
-            // Disallow future dates
-            if (targetDate > LocalDate.now(ZoneOffset.UTC)) return false
-
-            return when {
-                // Disallow setting start date after finish date
-                start && track.finishDate > 0 -> {
-                    val finishDate = track.finishDate.storedDateInUtc()
-                    targetDate <= finishDate
-                }
-                // Disallow setting finish date before start date
-                !start && track.startDate > 0 -> {
-                    val startDate = track.startDate.storedDateInUtc()
-                    startDate <= targetDate
-                }
-                else -> {
-                    true
-                }
-            }
-        }
-
-        override fun isSelectableYear(year: Int): Boolean {
-            // Disallow future years
-            if (year > LocalDate.now(ZoneOffset.UTC).year) return false
-
-            return when {
-                // Disallow setting start year after finish year
-                start && track.finishDate > 0 -> {
-                    val finishDate = track.finishDate.storedDateInUtc()
-                    year <= finishDate.year
-                }
-                // Disallow setting finish year before start year
-                !start && track.startDate > 0 -> {
-                    val startDate = track.startDate.storedDateInUtc()
-                    startDate.year <= year
-                }
-                else -> {
-                    true
-                }
-            }
-        }
-    }
-
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
@@ -598,8 +539,8 @@ private data class TrackDateSelectorScreen(
             } else {
                 stringResource(MR.strings.track_finished_reading_date)
             },
-            initialSelectedDateMillis = screenModel.initialSelection,
-            selectableDates = selectableDates,
+            dates = remember(track, start) { TrackDateSelection(track.startDate, track.finishDate, start) },
+            includeTime = serviceId == TrackerManager.KITSU,
             onConfirm = {
                 screenModel.setDate(it)
                 navigator.pop()
@@ -615,19 +556,7 @@ private data class TrackDateSelectorScreen(
         private val start: Boolean,
     ) : ScreenModel {
 
-        // In UTC
-        val initialSelection: Long
-            get() {
-                val millis = (if (start) track.startDate else track.finishDate)
-                    .takeIf { it != 0L }
-                    ?: Instant.now().toEpochMilli()
-                return millis.convertEpochMillisZone(ZoneOffset.systemDefault(), ZoneOffset.UTC)
-            }
-
-        // In UTC
-        fun setDate(millis: Long) {
-            // Convert to local time
-            val localMillis = millis.convertEpochMillisZone(ZoneOffset.UTC, ZoneOffset.systemDefault())
+        fun setDate(localMillis: Long) {
             screenModelScope.launchNonCancellable {
                 if (start) {
                     tracker.setRemoteStartDate(track.toDbTrack(), localMillis)

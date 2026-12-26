@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.backup.models
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoNumber
+import tachiyomi.data.track.TrackDates
 import tachiyomi.domain.track.model.Track
 
 @Serializable
@@ -27,6 +28,9 @@ data class BackupTracking(
     @ProtoNumber(11) var finishedReadingDate: Long = 0,
     @ProtoNumber(12) var private: Boolean = false,
     @ProtoNumber(100) var mediaId: Long = 0,
+    // ISO dates alongside the legacy milliseconds for older readers.
+    @ProtoNumber(101) var startDate: String? = null,
+    @ProtoNumber(102) var finishDate: String? = null,
 ) {
 
     @Suppress("DEPRECATION")
@@ -46,8 +50,8 @@ data class BackupTracking(
             totalChapters = this@BackupTracking.totalChapters.toLong(),
             score = this@BackupTracking.score.toDouble(),
             status = this@BackupTracking.status.toLong(),
-            startDate = this@BackupTracking.startedReadingDate,
-            finishDate = this@BackupTracking.finishedReadingDate,
+            startDate = TrackDates.restore(startDate, startedReadingDate),
+            finishDate = TrackDates.restore(finishDate, finishedReadingDate),
             remoteUrl = this@BackupTracking.trackingUrl,
             private = this@BackupTracking.private,
         )
@@ -80,8 +84,10 @@ val backupTrackMapper = {
         totalChapters = totalChapters.toInt(),
         score = score.toFloat(),
         status = status.toInt(),
-        startedReadingDate = startDate,
-        finishedReadingDate = finishDate,
+        startedReadingDate = TrackDates.load(syncId, startDate),
+        startDate = TrackDates.backup(syncId, startDate),
+        finishedReadingDate = TrackDates.load(syncId, finishDate),
+        finishDate = TrackDates.backup(syncId, finishDate),
         trackingUrl = remoteUrl,
         private = private,
     )

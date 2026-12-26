@@ -1,0 +1,18 @@
+-- Store predicted dates as epoch days. Changing units isn't a library edit.
+DROP TRIGGER IF EXISTS update_last_modified_at_mangas;
+UPDATE mangas SET next_update = CAST(strftime('%s', next_update / 1000, 'unixepoch', 'localtime') AS INTEGER) / 86400
+WHERE next_update > 0;
+CREATE TRIGGER update_last_modified_at_mangas
+AFTER UPDATE ON mangas
+FOR EACH ROW
+BEGIN
+  UPDATE mangas
+  SET last_modified_at = strftime('%s', 'now')
+  WHERE _id = new._id;
+END;
+
+-- MyAnimeList and AniList only store a day. Kitsu keeps the original instant.
+UPDATE manga_sync SET
+  start_date = CASE WHEN start_date > 0 THEN coalesce(CAST(strftime('%s', start_date / 1000, 'unixepoch', 'localtime') AS INTEGER) / 86400, 0) ELSE 0 END,
+  finish_date = CASE WHEN finish_date > 0 THEN coalesce(CAST(strftime('%s', finish_date / 1000, 'unixepoch', 'localtime') AS INTEGER) / 86400, 0) ELSE 0 END
+WHERE sync_id IN (1, 2);

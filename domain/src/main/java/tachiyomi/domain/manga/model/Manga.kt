@@ -12,7 +12,7 @@ import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.manga.interactor.GetCustomMangaInfo
 import uy.kohesive.injekt.injectLazy
 import java.io.ObjectStreamException
-import java.time.Instant
+import java.time.LocalDate
 import java.io.Serializable as JavaSerializable
 
 @SuppressLint("UnsafeOptInUsageError")
@@ -23,7 +23,7 @@ data class Manga(
     val source: Long,
     val favorite: Boolean,
     val lastUpdate: Long,
-    val nextUpdate: Long,
+    val nextUpdate: Long, // Epoch day, or 0 when no prediction is available
     val fetchInterval: Int,
     val dateAdded: Long,
     val viewerFlags: Long,
@@ -78,13 +78,8 @@ data class Manga(
         get() = customMangaInfo?.status ?: ogStatus
     // SY <--
 
-    val expectedNextUpdate: Instant?
-        get() = nextUpdate
-            /* KMK -->
-            Always predict release date even for Completed entries
-            .takeIf { status != SManga.COMPLETED.toLong() }?
-             KMK <-- */
-            .let { Instant.ofEpochMilli(it) }
+    val expectedNextUpdate: LocalDate?
+        get() = nextUpdate.takeIf { it > 0 }?.let(LocalDate::ofEpochDay)
 
     val sorting: Long
         get() = chapterFlags and CHAPTER_SORTING_MASK

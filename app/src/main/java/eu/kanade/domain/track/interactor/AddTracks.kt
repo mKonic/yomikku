@@ -50,34 +50,24 @@ class AddTracks(
                     .lastOrNull()
                     ?.chapterNumber ?: -1.0
 
+                val readDates = if (tracker.supportsReadingDates) {
+                    Injekt.get<GetHistory>().await(mangaId).mapNotNull { it.readAt?.time?.takeIf { time -> time > 0 } }
+                } else {
+                    emptyList()
+                }
+                val startDate = track.startDate.takeIf { it > 0 } ?: readDates.minOrNull() ?: 0L
                 if (latestLocalReadChapterNumber > track.lastChapterRead) {
-                    /* KMK -->
-                    // This code causes issue NOT settings remote-track's status
-                    track = track.copy(
-                        lastChapterRead = latestLocalReadChapterNumber,
-                    )
-                    KMK <-- */
-                    tracker.setRemoteLastChapterRead(track.toDbTrack(), latestLocalReadChapterNumber.toInt())
-                        // KMK -->
+                    // Supply the dates before sending progress so the tracker never receives today's date instead.
+                    val chapter = latestLocalReadChapterNumber.toInt()
+                    val finishing = track.totalChapters > 0 && chapter.toLong() == track.totalChapters
+                    val finishDate = if (finishing && track.finishDate <= 0) readDates.maxOrNull() else null
+                    val progress = track.copy(startDate = startDate, finishDate = finishDate ?: track.finishDate)
+                    tracker.setRemoteLastChapterRead(progress.toDbTrack(), chapter)
                         .toDomainTrack(idRequired = false)
                         ?.let { track = it }
-                    // KMK <--
-                }
-
-                if (track.startDate <= 0) {
-                    val firstReadChapterDate = Injekt.get<GetHistory>().await(mangaId)
-                        // A removed history entry keeps a read time of 0.
-                        .mapNotNull { it.readAt?.takeIf { readAt -> readAt.time > 0 } }
-                        .minOrNull()
-
-                    firstReadChapterDate?.let {
-                        // Trackers read start dates as local time, like the date picker stores them (mihonapp/mihon#4049)
-                        val startDate = firstReadChapterDate.time
-                        track = track.copy(
-                            startDate = startDate,
-                        )
-                        tracker.setRemoteStartDate(track.toDbTrack(), startDate)
-                    }
+                } else if (startDate != track.startDate) {
+                    track = track.copy(startDate = startDate)
+                    tracker.setRemoteStartDate(track.toDbTrack(), startDate)
                 }
             }
 
