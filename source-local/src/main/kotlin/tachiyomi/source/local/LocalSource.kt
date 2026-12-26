@@ -507,12 +507,12 @@ class LocalSource(
     private fun epubChapters(manga: SManga, file: UniFile): List<SChapter> {
         return file.epubReader(context).use { reader ->
             val book = EpubBook(reader)
-            val lastModified = file.lastModified()
+            val publicationDate = book.metadata.date ?: file.lastModified()
             book.chapters.map { chapter ->
                 SChapter.create().apply {
                     url = "${manga.url}/${file.name}$EPUB_PATH_SEPARATOR${chapter.ref}"
                     name = chapter.title
-                    date_upload = lastModified
+                    date_upload = publicationDate
                     scanlator = book.metadata.publisher
                 }
             }

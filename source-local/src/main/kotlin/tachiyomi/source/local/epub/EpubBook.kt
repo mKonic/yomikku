@@ -7,6 +7,7 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.parser.Parser
 import org.jsoup.select.NodeTraversor
+import tachiyomi.source.local.epubDateMillis
 import java.io.File
 import java.io.InputStream
 import java.net.URLDecoder
@@ -40,6 +41,8 @@ class EpubBook(private val reader: EpubReader) {
             description = text("dc:description").firstOrNull()?.let { Jsoup.parse(it).text() },
             subjects = text("dc:subject"),
             publisher = text("dc:publisher").firstOrNull(),
+            date = (text("dc:date").firstOrNull() ?: packageDocument.selectFirst("meta[property=dcterms:modified]")?.text())
+                ?.let { epubDateMillis(it) },
         )
     }
 
@@ -207,6 +210,7 @@ class EpubBook(private val reader: EpubReader) {
         val description: String?,
         val subjects: List<String>,
         val publisher: String?,
+        val date: Long?,
     )
 
     private data class ManifestItem(val id: String, val path: String, val mediaType: String, val properties: String)
