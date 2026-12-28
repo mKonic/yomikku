@@ -75,9 +75,16 @@ class ExtensionInstallService : Service() {
                 }
             }
         }
-        installer!!.addToQueue(id, uri)
+        installer!!.addToQueue(id, uri, startId)
         return START_NOT_STICKY
     }
+
+    // KMK -->
+    // Android 15+ stops the app if the service outlives its time without stopping here
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopSelf()
+    }
+    // KMK <--
 
     override fun onDestroy() {
         installer?.onDestroy()

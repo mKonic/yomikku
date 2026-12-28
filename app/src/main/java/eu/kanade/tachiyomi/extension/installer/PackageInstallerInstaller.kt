@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.extension.installer
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.Service
-import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,10 +12,15 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentSanitizer
 import eu.kanade.tachiyomi.extension.model.InstallStep
+import eu.kanade.tachiyomi.extension.util.ExtensionInstallConfirmActivity
+import eu.kanade.tachiyomi.extension.util.openInstallPrompt
 import eu.kanade.tachiyomi.util.lang.use
 import eu.kanade.tachiyomi.util.system.getParcelableExtraCompat
 import eu.kanade.tachiyomi.util.system.getUriSize
 import exh.log.xLogE
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class PackageInstallerInstaller(private val service: Service) : Installer(service) {
 
@@ -49,23 +53,21 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                     if (userAction == null) {
                         xLogE("Fatal error for $intent")
                         // KMK -->
-                        activeSession?.let { (_, sessionId) ->
-                            runCatching { packageInstaller.abandonSession(sessionId) }
-                        }
+                        abandonActiveSession()
                         // KMK <--
                         continueQueue(InstallStep.Error)
                         return
                     }
-                    userAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    try {
-                        service.startActivity(userAction)
-                    } catch (e: ActivityNotFoundException) {
-                        xLogE("No system activity can confirm the extension install", e)
-                        activeSession?.let { (_, sessionId) ->
-                            runCatching { packageInstaller.abandonSession(sessionId) }
-                        }
+                    // KMK -->
+                    if (userAction.resolveActivity(service.packageManager) == null) {
+                        // Some devices have the system installer's confirmation screen disabled or removed
+                        xLogE("No system activity can confirm the extension install")
+                        abandonActiveSession()
                         continueQueue(InstallStep.Error)
+                        return
                     }
+                    askForConfirmation(userAction)
+                    // KMK <--
                 }
                 PackageInstaller.STATUS_FAILURE_ABORTED -> {
                     continueQueue(InstallStep.Idle)
@@ -81,6 +83,10 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
     @Volatile
     // KMK <--
     private var activeSession: Pair<Entry, Int>? = null
+
+    // KMK -->
+    private val scope = MainScope()
+    // KMK <--
 
     // Always ready
     override var ready = true
@@ -118,12 +124,29 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
             }
         } catch (e: Exception) {
             xLogE("Failed to install extension ${entry.downloadId} ${entry.uri}", e)
-            activeSession?.let { (_, sessionId) ->
-                packageInstaller.abandonSession(sessionId)
-            }
+            abandonActiveSession()
             continueQueue(InstallStep.Error)
         }
     }
+
+    // KMK -->
+    /** Opens the confirmation from the app's own task, once the app is on screen. */
+    private fun askForConfirmation(userAction: Intent) {
+        val session = activeSession ?: return
+        scope.launch {
+            openInstallPrompt {
+                if (activeSession != session) return@openInstallPrompt
+                val sessionInfo = packageInstaller.getSessionInfo(session.second) ?: return@openInstallPrompt
+                service.startActivity(ExtensionInstallConfirmActivity.getIntent(service, sessionInfo, userAction))
+            }
+        }
+    }
+
+    private fun abandonActiveSession() {
+        // Fails when the session is already finished or abandoned
+        activeSession?.let { (_, sessionId) -> runCatching { packageInstaller.abandonSession(sessionId) } }
+    }
+    // KMK <--
 
     override fun cancelEntry(entry: Entry): Boolean {
         activeSession?.let { (activeEntry, sessionId) ->
@@ -142,6 +165,10 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
 
     override fun onDestroy() {
         service.unregisterReceiver(packageActionReceiver)
+        // KMK -->
+        scope.cancel()
+        abandonActiveSession()
+        // KMK <--
         super.onDestroy()
     }
 

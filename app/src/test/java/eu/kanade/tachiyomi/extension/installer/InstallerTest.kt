@@ -21,23 +21,23 @@ class InstallerTest {
     @Test
     fun `cancelling a queued install drops it before it starts`() {
         val installer = TestInstaller()
-        installer.addToQueue(1, mockk())
-        installer.addToQueue(2, mockk())
+        installer.addToQueue(1, mockk(), startId = 1)
+        installer.addToQueue(2, mockk(), startId = 2)
 
         Installer.cancelInstallQueue(2)
         installer.continueQueue(InstallStep.Installed)
 
         verify { extensionManager.updateInstallStep(2, InstallStep.Idle) }
         verify(exactly = 0) { extensionManager.setInstalling(2) }
-        verify { service.stopSelf() }
+        verify { service.stopSelf(2) }
         installer.onDestroy()
     }
 
     @Test
     fun `a dying service fails every install it still held and stops taking cancels`() {
         val installer = TestInstaller()
-        installer.addToQueue(1, mockk())
-        installer.addToQueue(2, mockk())
+        installer.addToQueue(1, mockk(), startId = 1)
+        installer.addToQueue(2, mockk(), startId = 2)
 
         installer.onDestroy()
         Installer.cancelInstallQueue(1)

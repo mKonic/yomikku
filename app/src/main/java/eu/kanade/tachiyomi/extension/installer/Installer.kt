@@ -24,6 +24,11 @@ abstract class Installer(private val service: Service) {
     private val queue = Collections.synchronizedSet(mutableSetOf<Entry>())
     // KMK <--
 
+    // KMK -->
+    // Stopping with it keeps the service alive when another start is already on its way
+    private var lastStartId = 0
+    // KMK <--
+
     private val cancelListener: (Long) -> Unit = { downloadId -> cancelQueue(downloadId) }
 
     /**
@@ -38,9 +43,13 @@ abstract class Installer(private val service: Service) {
      *
      * @param downloadId Download ID as known by [ExtensionManager]
      * @param uri Uri of APK to install
+     * @param startId Start ID of the service start that brought this item
      */
-    fun addToQueue(downloadId: Long, uri: Uri) {
-        queue.add(Entry(downloadId, uri))
+    fun addToQueue(downloadId: Long, uri: Uri, startId: Int) {
+        synchronized(queue) {
+            lastStartId = startId
+            queue.add(Entry(downloadId, uri))
+        }
         checkQueue()
     }
 
@@ -93,7 +102,7 @@ abstract class Installer(private val service: Service) {
         }
         val nextEntry = synchronized(queue) {
             if (queue.isEmpty()) {
-                service.stopSelf()
+                service.stopSelf(lastStartId)
                 return
             }
             val next = queue.first()
@@ -134,9 +143,8 @@ abstract class Installer(private val service: Service) {
             ?: return
         if (cancelEntry(toCancel)) {
             queue.remove(toCancel)
-            if (waitingInstall == toCancel) {
+            if (waitingInstall == toCancel && this.waitingInstall.compareAndSet(toCancel, null)) {
                 // Currently processing removed entry, continue queue
-                this.waitingInstall.store(null)
                 checkQueue()
             }
             extensionManager.updateInstallStep(downloadId, InstallStep.Idle)
