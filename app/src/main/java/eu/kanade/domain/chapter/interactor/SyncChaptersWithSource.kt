@@ -71,11 +71,24 @@ class SyncChaptersWithSource(
 
         val newChapters = mutableListOf<Chapter>()
         val updatedChapters = mutableListOf<Chapter>()
-        val chaptersMissingFromSource = dbChapters.filterNot { dbChapter ->
-            sourceChapters.any { sourceChapter ->
-                dbChapter.url == sourceChapter.url
+
+        // Used to not set upload date of older chapters
+        // to a higher value than newer chapters
+        var maxSeenUploadDate = 0L
+
+        // Recognize chapter numbers, from the whole list since names alone don't always tell.
+        val recognizedChapters = sourceChapters
+            .zip(ChapterRecognition.parseChapterNumbers(manga.title, sourceChapters)) { chapter, numbering ->
+                chapter.copy(chapterNumber = numbering.chapter?.let(ChapterRecognition::toDouble) ?: -1.0)
             }
-        }
+
+        val sourceUrls = recognizedChapters.mapTo(HashSet()) { it.url }
+        val unlistedChapters = dbChapters.filterNot { it.url in sourceUrls }
+        // KMK --> a chapter whose link alone changed keeps its progress and download
+        val chaptersWithNewUrl = findChaptersWithNewUrl(dbChapters, unlistedChapters, recognizedChapters)
+        val movedIds = chaptersWithNewUrl.values.mapTo(HashSet()) { it.id }
+        val chaptersMissingFromSource = unlistedChapters.filterNot { it.id in movedIds }
+        // KMK <--
 
         // A queued chapter that no longer exists at the source cannot make progress.
         val orphanedDownloads = chaptersMissingFromSource.mapNotNull { chapter ->
@@ -98,18 +111,11 @@ class SyncChaptersWithSource(
             )
         }
 
-        // Used to not set upload date of older chapters
-        // to a higher value than newer chapters
-        var maxSeenUploadDate = 0L
-
-        // Recognize chapter numbers, from the whole list since names alone don't always tell.
-        val recognizedChapters = sourceChapters
-            .zip(ChapterRecognition.parseChapterNumbers(manga.title, sourceChapters)) { chapter, numbering ->
-                chapter.copy(chapterNumber = numbering.chapter?.let(ChapterRecognition::toDouble) ?: -1.0)
-            }
-
         for (chapter in recognizedChapters) {
             val dbChapter = dbChapters.find { it.url == chapter.url }
+                // KMK -->
+                ?: chaptersWithNewUrl[chapter.url]
+            // KMK <--
 
             if (dbChapter == null) {
                 val toAddChapter = if (chapter.dateUpload == 0L) {
@@ -121,7 +127,7 @@ class SyncChaptersWithSource(
                 }
                 newChapters.add(toAddChapter)
             } else {
-                if (shouldUpdateDbChapter.await(dbChapter, chapter)) {
+                if (dbChapter.url != chapter.url || shouldUpdateDbChapter.await(dbChapter, chapter)) {
                     val shouldRenameChapter = downloadProvider.isChapterDirNameChanged(dbChapter, chapter) &&
                         downloadManager.isChapterDownloaded(
                             dbChapter.name,
@@ -139,6 +145,7 @@ class SyncChaptersWithSource(
                     }
 
                     var toChangeChapter = dbChapter.copy(
+                        url = chapter.url,
                         name = chapter.name,
                         chapterNumber = chapter.chapterNumber,
                         scanlator = chapter.scanlator,
@@ -233,4 +240,30 @@ class SyncChaptersWithSource(
 
         return added.filterNot { it.url in changedOrDuplicateReadUrls || it.scanlator in excludedScanlators }
     }
+
+    // KMK -->
+    /**
+     * Finds the stored chapters the source now lists under another link, by that link. Only a chapter that is alone in
+     * having its name, number, group both before and after is taken for the same one.
+     */
+    private fun findChaptersWithNewUrl(
+        dbChapters: List<Chapter>,
+        unlistedChapters: List<Chapter>,
+        sourceChapters: List<Chapter>,
+    ): Map<String, Chapter> {
+        if (unlistedChapters.isEmpty()) return emptyMap()
+        val dbUrls = dbChapters.mapTo(HashSet()) { it.url }
+        val newByRelease = sourceChapters.filterNot { it.url in dbUrls }.groupBy { it.release() }
+        return unlistedChapters.groupBy { it.release() }
+            .mapNotNull { (release, stored) ->
+                val old = stored.singleOrNull() ?: return@mapNotNull null
+                val new = newByRelease[release]?.singleOrNull() ?: return@mapNotNull null
+                new.url to old
+            }
+            .toMap()
+    }
+
+    private fun Chapter.release() =
+        listOf(name, chapterNumber, scanlator.orEmpty())
+    // KMK <--
 }

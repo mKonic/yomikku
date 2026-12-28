@@ -165,6 +165,41 @@ class SyncChaptersWithSourceTest {
         }
     }
 
+    @Test
+    fun `updates a chapter in place when only its link changed`() = runTest {
+        val read = removedChapter.copy(read = true, lastPageRead = 7)
+        coEvery { getChaptersByMangaId.await(MANGA_ID) } returns listOf(presentChapter, read)
+
+        syncChaptersWithSource.await(sourceChapters + sourceChapter("/new/2", read.name, 2f), manga, source)
+
+        coVerify(exactly = 1) {
+            chapterRepository.updateFromRemote(
+                emptyList(),
+                emptyList(),
+                match {
+                    val update = it.single()
+                    update.id == read.id && update.url == "/new/2" && update.lastPageRead == 7L && update.read == true
+                },
+            )
+        }
+    }
+
+    @Test
+    fun `keeps no link for chapters that cannot be told apart`() = runTest {
+        val copy = removedChapter.copy(id = 3, url = "/chapter-2b")
+        coEvery { getChaptersByMangaId.await(MANGA_ID) } returns listOf(presentChapter, removedChapter, copy)
+
+        syncChaptersWithSource.await(sourceChapters + sourceChapter("/new/2", copy.name, 2f), manga, source)
+
+        coVerify(exactly = 1) {
+            chapterRepository.updateFromRemote(
+                listOf(removedChapter.id, copy.id),
+                match { it.single().url == "/new/2" },
+                emptyList(),
+            )
+        }
+    }
+
     private companion object {
         const val MANGA_ID = 1L
         const val SOURCE_ID = 2L
