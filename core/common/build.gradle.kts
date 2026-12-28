@@ -46,6 +46,9 @@ dependencies {
     implementation(androidx.lifecycle.process)
     implementation(androidx.webkit)
 
+    // WebViewProxy gets the Application and NetworkHelper from it
+    implementation(libs.injekt)
+
     implementation(libs.jsoup)
 
     // Sort

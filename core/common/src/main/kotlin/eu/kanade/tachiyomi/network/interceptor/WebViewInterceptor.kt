@@ -57,6 +57,10 @@ abstract class WebViewInterceptor(
     private val attempts = ConcurrentHashMap<String, Int>()
     // KMK <--
 
+    // Which of a host's attempts was the last for each site it redirects to: an attempt for another site says nothing
+    // about this one's challenge. The same host when nothing was redirected.
+    private val lastAttempts = ConcurrentHashMap<Pair<String, String>, Int>()
+
     /** Thrown to requests that queued behind an attempt at the challenge which failed. */
     protected open fun failedWhileQueued(): IOException = IOException("Challenge failed for a request ahead")
 
@@ -65,52 +69,75 @@ abstract class WebViewInterceptor(
     /** The value that changes once the challenge for [url] has been passed, like a clearance cookie. */
     abstract fun getNonce(url: HttpUrl): String?
 
+    /** The nonce the request behind [response] was sent with. */
+    abstract fun getSentNonce(response: Response): String?
+
     open fun isBypassed(url: HttpUrl, oldNonce: String?): Boolean = getNonce(url).let {
         !it.isNullOrBlank() && it != oldNonce
     }
 
+    /** Sends [request], before the challenge and again once it is passed. */
+    protected open fun send(chain: Interceptor.Chain, request: Request): Response = chain.proceed(request)
+
     /**
-     * Resolves the challenge in [response]. Returns the response to hand back, or null to send [request] again
-     * once the challenge is passed.
+     * Resolves the challenge in [response], on the site it was redirected to if any. Returns the response to hand back,
+     * or null to send [request] again once the challenge is passed.
      */
     abstract fun intercept(chain: Interceptor.Chain, request: Request, response: Response, nonce: String?): Response?
 
-    @OptIn(DelicateCoroutinesApi::class)
-    override fun intercept(chain: Interceptor.Chain): Response {
+    override fun intercept(chain: Interceptor.Chain): Response = intercept(chain, isRetry = false)
+
+    private fun intercept(chain: Interceptor.Chain, isRetry: Boolean): Response {
         val request = chain.request()
-        val url = request.url
+        val host = request.url.host
+        var passedMeanwhile = false
 
-        return hostLocks.withLock(url.host) { lock ->
-            // Requests to the host run side by side; only a challenge takes the host for itself.
-            val (response, attempt) = lock.read { chain.proceed(request) to attempts[url.host] }
-            if (!shouldIntercept(response)) return@withLock response
-            val nonce = getNonce(url)
+        hostLocks.withLock(host) { lock ->
+            // Only wait here for a challenge being solved, and send the request without the lock: a source's interceptor
+            // can wait for its own request to the same host on another thread, and that one would never get the write
+            // lock while this one held the read lock. The nonce is read first, to notice one earned in the meantime by
+            // the WebView screen or a request to another subdomain.
+            val (nonceBefore, attempt) = lock.read { getNonce(request.url) to (attempts[host] ?: 0) }
+            val response = send(chain, request)
+            if (!shouldIntercept(response)) return response
 
-            // A nested request from inside another one to this host still holds its read lock, and waiting for
-            // the write lock there would never return.
-            if (lock.readHoldCount > 0) return@withLock resolve(chain, request, response, nonce)
+            // After a redirect the challenge has to be solved, and its nonce is stored, where the redirect led.
+            val challengedUrl = response.request.url
+            val nonce = if (challengedUrl.origin() == request.url.origin()) nonceBefore else getSentNonce(response)
+            val site = host to challengedUrl.host
 
             lock.write {
-                if (isBypassed(url, nonce)) {
+                if (chain.call().isCanceled()) {
+                    // The wait for another request's attempt can outlast the need for this one.
+                    response.close()
+                    throw IOException("Canceled")
+                }
+                if (isBypassed(challengedUrl, nonce)) {
                     // Another request passed the challenge while this one waited for the lock.
                     response.close()
-                    return@write null
+                    passedMeanwhile = true
+                    return@write
                 }
-                if (attempts[url.host] != attempt) {
+                if ((lastAttempts[site] ?: 0) > attempt) {
                     // Another request tried while this one waited and failed: another WebView would only fail
                     // again, keeping every request to the host waiting up to 30 seconds each.
                     response.close()
                     throw failedWhileQueued()
                 }
                 try {
-                    resolve(chain, request, response, nonce)
+                    resolve(chain, request, response, nonce)?.let { return it }
                 } finally {
-                    attempts.merge(url.host, 1, Int::plus)
+                    lastAttempts[site] = attempts.merge(host, 1, Int::plus)!!
                 }
             }
-        } ?: chain.proceed(request)
+        }
+
+        // The other request's nonce may not work here either: go round once more and solve the challenge then.
+        if (passedMeanwhile && !isRetry) return intercept(chain, isRetry = true)
+        return send(chain, request)
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
     private fun resolve(chain: Interceptor.Chain, request: Request, response: Response, nonce: String?): Response? {
         if (!WebViewUtil.supportsWebView(context)) {
             launchUI {
@@ -134,6 +161,11 @@ abstract class WebViewInterceptor(
             setUserAgent(request.header("User-Agent") ?: defaultUserAgentProvider())
         }
     }
+}
+
+/** The url's origin. An origin rule without a port only matches the scheme's default one, so others are spelled out. */
+internal fun HttpUrl.origin(): String {
+    return if (port == HttpUrl.defaultPort(scheme)) "$scheme://$host" else "$scheme://$host:$port"
 }
 
 /**
