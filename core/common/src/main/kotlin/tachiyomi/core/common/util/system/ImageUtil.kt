@@ -106,18 +106,6 @@ object ImageUtil {
      */
     fun isWideImage(imageSource: BufferedSource): Boolean {
         val options = extractImageOptions(imageSource)
-        // KMK --> the platform cannot read the bounds of a JXL (or an AVIF before Android 12), and
-        // the 0x0 it reports meant those pages were never split. The bundled decoder reads them off
-        // the header; only formats the platform rejects ever get here.
-        if (options.outWidth <= 0 || options.outHeight <= 0) {
-            return try {
-                ImageDecoder.open(imageSource.peek().inputStream()).use { it.width > it.height }
-            } catch (e: Exception) {
-                logcat(LogPriority.WARN, e) { "Failed to read image dimensions" }
-                false
-            }
-        }
-        // KMK <--
         return options.outWidth > options.outHeight
     }
 
@@ -243,7 +231,7 @@ object ImageUtil {
     private fun isTallImage(imageSource: BufferedSource): Boolean {
         val options = extractImageOptions(imageSource)
 
-        return (options.outHeight / options.outWidth) > 3
+        return options.outWidth > 0 && (options.outHeight / options.outWidth) > 3
     }
 
     /**
@@ -650,6 +638,19 @@ object ImageUtil {
     private fun extractImageOptions(imageSource: BufferedSource): BitmapFactory.Options {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeStream(imageSource.peek().inputStream(), null, options)
+        // KMK --> the platform cannot read the bounds of a JXL (or an AVIF before Android 12), and reports 0x0. The
+        // bundled decoder reads them off the header; only formats the platform rejects ever get here.
+        if (options.outWidth <= 0 || options.outHeight <= 0) {
+            try {
+                ImageDecoder.open(imageSource.peek().inputStream()).use {
+                    options.outWidth = it.width
+                    options.outHeight = it.height
+                }
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Failed to read image dimensions" }
+            }
+        }
+        // KMK <--
         return options
     }
 
