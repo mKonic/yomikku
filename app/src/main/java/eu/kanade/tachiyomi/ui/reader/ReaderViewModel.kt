@@ -17,6 +17,7 @@ import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.isNsfw
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.chapter.ReaderChapterItem
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -132,6 +133,15 @@ class ReaderViewModel @JvmOverloads constructor(
 
     val incognitoMode: Boolean by lazy { getIncognitoState.await(manga?.source) }
 
+    /**
+     * Whether Discord Rich Presence must hide the novel, as its source is NSFW. Worked out when the novel is loaded,
+     * since [isNsfw] can wait on the extensions and the reader builds its Discord data on the main thread. True until
+     * it's known.
+     */
+    @Volatile
+    var isNsfwForDiscord: Boolean = true
+        private set
+
     init {
         if (hasValidArgs) viewModelScope.launch { init() }
     }
@@ -142,6 +152,7 @@ class ReaderViewModel @JvmOverloads constructor(
                 val manga = getManga.await(mangaId) ?: error("No novel with id $mangaId")
                 sourceManager.isInitialized.first { it }
                 source = sourceManager.getOrStub(manga.source)
+                isNsfwForDiscord = source.isNsfw()
                 mutableState.update { it.copy(manga = manga) }
                 loadChapterLists(manga)
                 val chapter = chapterList.find { it.id == chapterId }

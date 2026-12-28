@@ -51,9 +51,19 @@ class ConnectionsPreferences(
 
     fun discordShowDownloadButton() = preferenceStore.getBoolean("pref_discord_show_download_button", true)
 
-    fun discordAccounts() = preferenceStore.getString("discord_accounts", "")
+    // KMK -->
+    /** Holds the login token of every saved account, so it has to stay private. */
+    fun discordAccounts() = preferenceStore.getString(
+        Preference.privateKey(LEGACY_DISCORD_ACCOUNTS_KEY),
+        "",
+    )
+    // KMK <--
 
     companion object {
+        // KMK -->
+        /** Key of [discordAccounts] before it became private. Older installs, backups and sync data still have it. */
+        const val LEGACY_DISCORD_ACCOUNTS_KEY = "discord_accounts"
+        // KMK <--
 
         fun connectionsUsername(syncId: Long) = "pref_connections_username_$syncId"
 

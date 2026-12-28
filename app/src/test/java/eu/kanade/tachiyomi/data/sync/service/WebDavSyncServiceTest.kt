@@ -69,6 +69,10 @@ class WebDavSyncServiceTest {
             val defaultValue = secondArg<String>()
             storedStrings.getOrPut(key) { InMemoryPreference(key, null, defaultValue) }
         }
+        // The sync settings, read to tell whether private ones may be uploaded
+        every { preferenceStore.getBoolean(any(), any()) } answers {
+            InMemoryPreference(firstArg(), null, secondArg<Boolean>())
+        }
         preferences.webDavUrl().set("https://dav.example.test")
         preferences.webDavFolder().set("")
         preferences.webDavUsername().set("test-user")

@@ -40,7 +40,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import mihon.core.screenmodel.collectAsStateWhileObserved
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import tachiyomi.core.common.i18n.stringResource
-import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -184,7 +183,9 @@ data object HistoryTab : Tab {
 
                 // AM (DISCORD) -->
                 with(DiscordRPCService) {
-                    discordScope.launchIO { setScreen(context, DiscordScreen.HISTORY) }
+                    // KMK -->
+                    requestScreen(context, DiscordScreen.HISTORY)
+                    // KMK <--
                 }
                 // <-- AM (DISCORD)
             }

@@ -9,4 +9,5 @@ val migrations: List<Migration>
         SetupSyncDataMigration(),
         SetupAppUpdateMigration(),
         MullvadDohMigration(),
+        DiscordAccountsPrivateKeyMigration(),
     )

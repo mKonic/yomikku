@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.online.HttpSource
 import exh.log.xLogE
 import exh.source.LOCAL_SOURCE_PACKAGE
+import kotlinx.coroutines.flow.first
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.presentation.core.icons.FlagEmoji
 import tachiyomi.source.local.isLocal
@@ -97,6 +98,24 @@ fun Source.isIncognitoModeEnabled(incognitoExtensions: Set<String>? = null): Boo
         else -> Injekt.get<ExtensionManager>().getExtensionPackage(id)
     }
     return extensionPackage in (incognitoExtensions ?: Injekt.get<SourcePreferences>().incognitoExtensions().get())
+}
+// KMK <--
+
+// KMK -->
+/**
+ * Whether Discord Rich Presence must be hidden for this source.
+ *
+ * Only a missing source or the local source is safe. A source whose NSFW flag can't be read counts as NSFW: a
+ * [StubSource] (its extension isn't installed), or an installed source missing from the extension list (an uninstall
+ * race).
+ */
+suspend fun Source?.isNsfw(): Boolean {
+    if (this == null || isLocal()) return false
+    if (this is StubSource) return true
+    val sourceUsed = Injekt.get<ExtensionManager>().installedExtensionsFlow.first()
+        .find { ext -> ext.sources.any { it.id == this.id } }
+        ?: return true
+    return sourceUsed.isNsfw
 }
 // KMK <--
 

@@ -45,6 +45,13 @@
     public void destroy();
 }
 
+# KMK -->
+# WebView calls these from JavaScript only, which R8 can't see, so without this it strips the bridge of the Cloudflare
+# bypass
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
 ##---------------Begin: proguard configuration for RxJava 1.x  ----------
 -dontwarn sun.misc.**
 

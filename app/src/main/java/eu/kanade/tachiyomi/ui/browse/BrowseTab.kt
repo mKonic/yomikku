@@ -36,7 +36,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import mihon.core.screenmodel.collectAsStateWhileObserved
-import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -169,7 +168,9 @@ data object BrowseTab : Tab {
 
             // AM (DISCORD) -->
             with(DiscordRPCService) {
-                discordScope.launchIO { setScreen(context, DiscordScreen.BROWSE) }
+                // KMK -->
+                requestScreen(context, DiscordScreen.BROWSE)
+                // KMK <--
             }
             // <-- AM (DISCORD)
         }
