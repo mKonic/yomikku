@@ -24,6 +24,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Improved
 
 - Startup reads each private extension's manifest only once.
+- Exporting the library writes the list in one go, reports when it fails and can replace an earlier export.
+- A source that only changes its chapter links no longer loses reading progress, bookmarks and downloads.
 
 ### Fixed
 
@@ -38,6 +40,16 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Read aloud keeps comparison and multiplication signs in expressions such as `HP<30%` and `3*4`.
 - Sites opened in WebView no longer see a phone when a source, or the default user agent setting, asks for a computer or
   a tablet.
+- Cloudflare: sources and WebView now connect from the same address, so a solved check keeps working. Redirected
+  sites are solved where they lead, and a source that asks for a computer's browser retries as a phone when refused.
+- Requests to one site no longer wait on each other forever while a Cloudflare check is open.
+- Discord Rich Presence reconnects after losing the connection, stops with a message when Discord refuses the login,
+  keeps showing the chapter being read after turning the screen, and hides entries from 18+ sources. Removing the
+  account in use switches to another saved one.
+- Discord logins are stored as private settings, left out of backups and sync unless private settings are included.
+- Choosing a cover or a backup file still works when Android closes the app behind the file picker.
+- An extension install left unanswered, for example by going to the home screen, no longer blocks the ones after it.
+- Resuming from History skips chapters hidden by the entry's filters.
 
 ### Other
 
