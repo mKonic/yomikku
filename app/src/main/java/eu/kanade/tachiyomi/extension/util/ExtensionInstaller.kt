@@ -146,7 +146,7 @@ internal class ExtensionInstaller(
      * @param tempFile The file of the extension to install. Delete after use.
      * @param isUpdateForPrivatelyInstalled If this install is an update for a privately installed extension.
      */
-    private fun installApk(downloadId: Long, tempFile: File, isUpdateForPrivatelyInstalled: Boolean = false) {
+    private suspend fun installApk(downloadId: Long, tempFile: File, isUpdateForPrivatelyInstalled: Boolean = false) {
         if (isUpdateForPrivatelyInstalled) {
             installApkPrivately(downloadId, tempFile)
             return
@@ -159,7 +159,7 @@ internal class ExtensionInstaller(
                     .putExtra(EXTRA_DOWNLOAD_ID, downloadId)
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-                context.startActivity(intent)
+                openInstallPrompt { context.startActivity(intent) }
             }
             BasePreferences.ExtensionInstaller.PRIVATE -> {
                 installApkPrivately(downloadId, tempFile)

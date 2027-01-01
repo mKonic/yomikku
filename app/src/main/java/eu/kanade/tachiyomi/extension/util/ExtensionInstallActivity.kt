@@ -17,6 +17,11 @@ import kotlin.time.Duration.Companion.seconds
  */
 class ExtensionInstallActivity : Activity() {
 
+    // KMK -->
+    private val downloadId by lazy { intent.getLongExtra(ExtensionInstaller.EXTRA_DOWNLOAD_ID, -1) }
+    private var hasResult = false
+    // KMK <--
+
     // MIUI package installer bug workaround
     private var ignoreUntil = 0L
     private var ignoreResult = false
@@ -24,6 +29,13 @@ class ExtensionInstallActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // KMK -->
+        if (savedInstanceState != null) {
+            // The installer is already open
+            hasIgnoredResult = savedInstanceState.getBoolean(STATE_IGNORED_RESULT)
+            return
+        }
+        // KMK <--
 
         @Suppress("DEPRECATION")
         val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE)
@@ -42,8 +54,19 @@ class ExtensionInstallActivity : Activity() {
             // Either install package can't be found (probably bots) or there's a security exception
             // with the download manager. Nothing we can workaround.
             toast(error.message)
+            // KMK -->
+            updateInstallStep(InstallStep.Error)
+            finish()
+            // KMK <--
         }
     }
+
+    // KMK -->
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_IGNORED_RESULT, hasIgnoredResult)
+    }
+    // KMK <--
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (ignoreResult && System.nanoTime() < ignoreUntil) {
@@ -66,19 +89,32 @@ class ExtensionInstallActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        // KMK -->
+        if (!isFinishing) return
+        // Closed along with the installer, before it was answered
+        updateInstallStep(InstallStep.Idle)
+        // KMK <--
         intent.data?.let { contentResolver.delete(it, null, null) }
     }
 
     private fun checkInstallationResult(resultCode: Int) {
-        val downloadId = intent.extras!!.getLong(ExtensionInstaller.EXTRA_DOWNLOAD_ID)
-        val extensionManager = Injekt.get<ExtensionManager>()
         val newStep = when (resultCode) {
             RESULT_OK -> InstallStep.Installed
             RESULT_CANCELED -> InstallStep.Idle
             else -> InstallStep.Error
         }
-        extensionManager.updateInstallStep(downloadId, newStep)
+        updateInstallStep(newStep)
     }
+
+    // KMK -->
+    private fun updateInstallStep(step: InstallStep) {
+        // A failed launch is followed by a cancelled result
+        if (hasResult) return
+        hasResult = true
+        Injekt.get<ExtensionManager>().updateInstallStep(downloadId, step)
+    }
+    // KMK <--
 }
 
 private const val INSTALL_REQUEST_CODE = 500
+private const val STATE_IGNORED_RESULT = "ignored_result"

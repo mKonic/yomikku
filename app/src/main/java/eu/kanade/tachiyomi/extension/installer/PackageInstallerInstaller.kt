@@ -92,8 +92,8 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
     override var ready = true
 
     override fun processEntry(entry: Entry) {
-        super.processEntry(entry)
         activeSession = null
+        super.processEntry(entry)
         try {
             val installParams = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
