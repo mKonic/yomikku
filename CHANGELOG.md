@@ -12,6 +12,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [v1.12.0] - 2027-01-01
+
 ### Added
 
 - Kitsu start and finish dates now include the time.
