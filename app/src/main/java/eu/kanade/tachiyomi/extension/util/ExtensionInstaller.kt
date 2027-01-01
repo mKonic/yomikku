@@ -171,7 +171,15 @@ internal class ExtensionInstaller(
                     tempFile.getUriCompat(context),
                     installer,
                 )
-                ContextCompat.startForegroundService(context, intent)
+                // KMK -->
+                // startForegroundService crashes the app when a busy main thread keeps the service from starting in time,
+                // and it is only needed in the background
+                try {
+                    context.startService(intent)
+                } catch (_: IllegalStateException) {
+                    ContextCompat.startForegroundService(context, intent)
+                }
+                // KMK <--
             }
         }
     }
