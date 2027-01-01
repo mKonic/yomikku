@@ -50,6 +50,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Choosing a cover or a backup file still works when Android closes the app behind the file picker.
 - An extension install left unanswered, for example by going to the home screen, no longer blocks the ones after it.
 - Resuming from History skips chapters hidden by the entry's filters.
+- A tracker request that ends after an entry was removed or switched to another one no longer brings the old one back
+  or sends its chapter to the new one. Changing the progress or status drops an older chapter still waiting to be sent.
+- An extension install with the legacy installer no longer stays on Installing when its prompt closes without an answer.
+- Refreshing only the chapters keeps the source's choice to skip an entry in library updates.
 
 ### Other
 
