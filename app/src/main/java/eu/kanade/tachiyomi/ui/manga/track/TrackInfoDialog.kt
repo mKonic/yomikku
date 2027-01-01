@@ -43,6 +43,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.track.interactor.RefreshTracks
 import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.track.service.TrackPreferences
+import eu.kanade.domain.track.store.DelayedTrackingStore
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.track.TrackChapterSelector
 import eu.kanade.presentation.track.TrackDateSelector
@@ -281,7 +282,10 @@ data class TrackInfoDialogHomeScreen(
             trackerManager.get(trackerId)?.let { tracker ->
                 try {
                     tracker.searchById(remoteId)?.let { track ->
-                        tracker.register(track, mangaId)
+                        // KMK -->
+                        // The entry may have been tracked during the lookup, which outlives the sheet: keep that one
+                        tracker.register(track, mangaId, replaceExisting = false)
+                        // KMK <--
                         return true
                     }
                 } catch (e: Throwable) {
@@ -833,6 +837,9 @@ private data class TrackerRemoveScreen(
         private val track: Track,
         private val tracker: Tracker,
         private val deleteTrack: DeleteTrack = Injekt.get(),
+        // KMK -->
+        private val delayedTrackingStore: DelayedTrackingStore = Injekt.get(),
+        // KMK <--
     ) : ScreenModel {
 
         fun getName() = tracker.name
@@ -850,7 +857,12 @@ private data class TrackerRemoveScreen(
         }
 
         fun unregisterTracking(serviceId: Long) {
-            screenModelScope.launchNonCancellable { deleteTrack.await(mangaId, serviceId) }
+            screenModelScope.launchNonCancellable {
+                // KMK -->
+                // The next entry added can get the same row ID, and would receive the chapter still waiting to be sent
+                if (deleteTrack.await(mangaId, serviceId)) delayedTrackingStore.remove(track.id)
+                // KMK <--
+            }
         }
     }
 }

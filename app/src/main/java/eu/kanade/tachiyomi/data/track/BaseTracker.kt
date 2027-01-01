@@ -5,6 +5,7 @@ import androidx.annotation.CallSuper
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.domain.track.service.TrackPreferences
+import eu.kanade.domain.track.store.DelayedTrackingStore
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
@@ -37,6 +38,10 @@ abstract class BaseTracker(
     val networkService: NetworkHelper by injectLazy()
     private val addTracks: AddTracks by injectLazy()
     private val insertTrack: InsertTrack by injectLazy()
+
+    // KMK -->
+    private val delayedTrackingStore: DelayedTrackingStore by injectLazy()
+    // KMK <--
 
     override val client: OkHttpClient
         get() = networkService.client
@@ -108,10 +113,10 @@ abstract class BaseTracker(
         trackPreferences.setCredentials(this, username, password)
     }
 
-    override suspend fun register(item: Track, mangaId: Long) {
+    override suspend fun register(item: Track, mangaId: Long, /* KMK --> */ replaceExisting: Boolean /* KMK <-- */) {
         item.manga_id = mangaId
         try {
-            addTracks.bind(this, item, mangaId)
+            addTracks.bind(this, item, mangaId, /* KMK --> */ replaceExisting /* KMK <-- */)
         } catch (e: Throwable) {
             withUIContext { Injekt.get<Application>().toast(e.message) }
         }
@@ -125,7 +130,7 @@ abstract class BaseTracker(
                 track.finished_reading_date = System.currentTimeMillis()
             }
         }
-        updateRemote(track)
+        updateRemote(track, /* KMK --> */ dropQueuedChapter = true /* KMK <-- */)
     }
 
     override suspend fun setRemoteLastChapterRead(track: Track, chapterNumber: Int): /* KMK --> */ Track /* KMK <-- */ {
@@ -146,7 +151,7 @@ abstract class BaseTracker(
                 track.finished_reading_date = System.currentTimeMillis()
             }
         }
-        updateRemote(track)
+        updateRemote(track, /* KMK --> */ dropQueuedChapter = true /* KMK <-- */)
         // KMK -->
         return track
         // KMK <--
@@ -182,11 +187,27 @@ abstract class BaseTracker(
     }
     // SY <--
 
-    private suspend fun updateRemote(track: Track): Unit = withIOContext {
+    // KMK -->
+    /**
+     * @param dropQueuedChapter whether a chapter of [track] that still waits to be sent is dropped, because sending it
+     * later would undo this edit.
+     */
+    // KMK <--
+    private suspend fun updateRemote(
+        track: Track,
+        // KMK -->
+        dropQueuedChapter: Boolean = false,
+        // KMK <--
+    ): Unit = withIOContext {
         try {
             update(track)
             track.toDomainTrack(idRequired = false)?.let {
-                insertTrack.await(it)
+                // KMK -->
+                // When it isn't, another entry may have the row now, with its own chapter waiting
+                if (insertTrack.awaitIfStillTracked(it) && dropQueuedChapter) {
+                    track.id?.let(delayedTrackingStore::remove)
+                }
+                // KMK <--
             }
             // KMK -->
             // Throwable, not Exception: Komga and Suwayomi update through the extension (its client, its headers),

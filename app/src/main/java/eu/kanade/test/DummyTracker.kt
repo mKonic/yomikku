@@ -105,6 +105,9 @@ data class DummyTracker(
     override suspend fun register(
         item: eu.kanade.tachiyomi.data.database.models.Track,
         mangaId: Long,
+        // KMK -->
+        replaceExisting: Boolean,
+        // KMK <--
     ) = Unit
 
     override suspend fun setRemoteStatus(

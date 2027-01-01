@@ -84,7 +84,7 @@ class SyncChapterProgressWithTrack(
                 // Trackers apply changes such as the status to this track; some return a search result
                 tracker.update(updatedTrack)
                 // update Track in database
-                insertTrack.await(updatedTrack.toDomainTrack(idRequired = false)!!)
+                insertTrack.awaitIfStillTracked(updatedTrack.toDomainTrack(idRequired = false)!!)
             }
             // KMK -->
             // Always update local chapters following Tracker even past chapters

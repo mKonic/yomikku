@@ -17,4 +17,22 @@ data class Track(
     val startDate: Long,
     val finishDate: Long,
     val private: Boolean,
-) : Serializable
+) : Serializable {
+
+    // KMK -->
+    /**
+     * Whether this stored track is still the entry that [track] was read from or registered as.
+     *
+     * The row alone doesn't tell: a replaced entry leaves its row to the next one, the ID of a removed row can be used
+     * again, and a track that was just registered doesn't know its row yet (-1). The URL only counts without a remote
+     * ID, which MangaDex, Kavita and Komga never set.
+     */
+    fun isSameEntryAs(track: Track): Boolean {
+        return mangaId == track.mangaId &&
+            trackerId == track.trackerId &&
+            remoteId == track.remoteId &&
+            (remoteId != 0L || remoteUrl == track.remoteUrl) &&
+            (track.id == -1L || id == track.id)
+    }
+    // KMK <--
+}

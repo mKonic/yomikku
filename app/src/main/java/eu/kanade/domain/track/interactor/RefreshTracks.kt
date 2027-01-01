@@ -45,8 +45,9 @@ class RefreshTracks(
                     async {
                         return@async try {
                             val updatedTrack = service!!.refresh(track.toDbTrack()).toDomainTrack()!!
-                            insertTrack.await(updatedTrack)
                             // KMK -->
+                            // Removed or replaced meanwhile: its progress no longer counts for the chapters
+                            if (!insertTrack.awaitIfStillTracked(updatedTrack)) return@async null
                             if (!enhancedTrackersOnly) {
                                 syncChapterProgressWithTrack.sync(mangaId, updatedTrack, service)
                             } else {

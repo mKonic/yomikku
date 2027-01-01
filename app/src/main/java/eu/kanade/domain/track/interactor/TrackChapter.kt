@@ -72,8 +72,7 @@ class TrackChapter(
                             val updatedTrack = service.refresh(track.toDbTrack())
                             // Progress may have advanced on another device while this update was queued.
                             if (updatedTrack.last_chapter_read >= chapterNumber) {
-                                insertTrack.await(updatedTrack.toDomainTrack(idRequired = true)!!)
-                                delayedTrackingStore.remove(track.id)
+                                storeSent(updatedTrack)
                                 return@runCatching
                             }
                             updatedTrack.applyReadingDates(
@@ -85,9 +84,11 @@ class TrackChapter(
                             updatedTrack.last_chapter_read = chapterNumber
                             // Trackers apply changes such as the status to this track; some return a search result
                             service.update(updatedTrack, true)
-                            insertTrack.await(updatedTrack.toDomainTrack(idRequired = true)!!)
-                            delayedTrackingStore.remove(track.id)
+                            storeSent(updatedTrack)
                         } catch (e: Exception) {
+                            // Removed or replaced meanwhile: the next entry can have the same row, and would receive
+                            // the chapter
+                            if (getTracks.awaitOne(track.id)?.isSameEntryAs(track) != true) throw e
                             delayedTrackingStore.add(track.id, chapterNumber, readDate)
                             if (retryTrackId == null) {
                                 DelayedTrackingUpdateJob.setupTask(context)
@@ -101,6 +102,12 @@ class TrackChapter(
                 .mapNotNull { it.exceptionOrNull() }
                 .forEach { logcat(LogPriority.WARN, it) }
         }
+    }
+
+    private suspend fun storeSent(track: Track) {
+        val sent = track.toDomainTrack(idRequired = true)!!
+        // Otherwise another entry may have the row now, with its own chapter waiting
+        if (insertTrack.awaitIfStillTracked(sent)) delayedTrackingStore.remove(sent.id)
     }
 
     private companion object {

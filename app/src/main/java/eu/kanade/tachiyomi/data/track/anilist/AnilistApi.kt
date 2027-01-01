@@ -471,6 +471,19 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
                         |day
                     |}
                     |averageScore
+                    |staff {
+                        |edges {
+                            |role
+                            |id
+                            |node {
+                                |name {
+                                    |full
+                                    |userPreferred
+                                    |native
+                                |}
+                            |}
+                        |}
+                    |}
                 |}
             |}
             |
